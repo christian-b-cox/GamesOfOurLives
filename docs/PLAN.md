@@ -18,17 +18,23 @@ The repo today is a fresh template (`GamesOfOurLives/MyApp.swift`, `ContentView.
 
 ## Architecture
 
-### Repos
-- **App repo (this one, can stay private):** Xcode app + local Swift package `GamesCore`.
-- **`games-catalog` repo (public):** catalog builder + workflow + published JSON. Public means unlimited free Actions minutes and free Pages (Pages on a *private* repo needs a paid GitHub plan). Twitch client ID/secret are stored as repo secrets.
+### Repo: one public monorepo (`christian-b-cox/GamesOfOurLives`)
+```
+GamesOfOurLives/               app target
+Packages/GamesCore/            app logic + models (+ tests)
+Packages/CatalogFormat/        shared Codable types for the catalog JSON (+ tests)
+Tools/catalog-builder/         Swift CLI, depends on CatalogFormat
+.github/workflows/             app-ci.yml, catalog.yml (each paths-filtered)
+```
+Why one repo: the builder and the app share `CatalogFormat`, so the JSON contract can't drift (a format change is one PR the compiler checks). Repo activity also keeps the scheduled catalog workflow from being auto-disabled (GitHub disables it after 60 days of inactivity). A public repo gets unlimited Actions minutes (including macOS) and free Pages. Generated catalog data goes only to the `gh-pages` branch, never to `main`, and is served at `https://christian-b-cox.github.io/GamesOfOurLives/v1/…`.
 
-### Catalog pipeline (`games-catalog`)
-- `catalog-builder`: a Swift command-line package (same language as the app; runs on ubuntu via `swift-actions/setup-swift`).
+### Catalog pipeline (`Tools/catalog-builder`)
+- `catalog-builder`: a Swift command-line package (same language as the app; runs on ubuntu via `swift-actions/setup-swift`). It encodes output with `CatalogFormat` types.
   - It authenticates via the Twitch client-credentials flow and queries IGDB `release_dates` filtered to platform plus the North America region. It keeps main games only (excluding DLC, bundles and editions; verify the exact `game_type`/`version_parent` filters against current IGDB docs), with fields for title, US date, genres and cover image id. It pages 500 at a time and respects the 4 requests/second limit.
   - `platforms.yml` config: curated list of consoles and handhelds (~50–60; PC/mobile excluded at first, since their catalogs are huge), each with `igdbID`, `slug`, `name`, `manufacturer`, `generation`, `refresh: daily|weekly|frozen`, and a `regionFilter` (on for consoles, **off for Arcade**).
   - Arcade size check: the first build logs the Arcade game count and file size. It's expected to be a few thousand games, about 0.5 MB raw and about 150 KB gzipped. If it comes out huge or noisy, set Arcade to `catalog: none` in `platforms.yml`, and the app falls back to prompts plus freeform add only. The Arcade screen handles both cases.
   - Output: `v1/index.json` (platform metadata, count, content hash, updatedAt, refresh tier) + `v1/platforms/<slug>.json` + `v1/search-index.json` (a slim `{id, title, year, platforms}` list across all platforms for global search, about 1 MB gzipped).
-- `.github/workflows/catalog.yml`: `schedule` daily (builds the `daily` tier; also the `weekly` tier on Sundays) + `workflow_dispatch` with a `platforms` input (`all` or slugs) for one-off/frozen rebuilds. It commits to `gh-pages` only if the hashes changed.
+- `.github/workflows/catalog.yml` (`paths:` filtered to `Tools/**` and `Packages/CatalogFormat/**` for push/PR triggers): `schedule` daily (builds the `daily` tier; also the `weekly` tier on Sundays) + `workflow_dispatch` with a `platforms` input (`all` or slugs) for one-off/frozen rebuilds. It commits to `gh-pages` only if the hashes changed.
 - **Workflow security** (the repo is public):
   - The Twitch client ID/secret live in an `igdb` **deployment environment** restricted to `main`, with no required reviewers so the cron job isn't blocked.
   - Secrets are passed to steps via `env:` and never interpolated into `run:`.
@@ -55,6 +61,7 @@ The repo today is a fresh template (`GamesOfOurLives/MyApp.swift`, `ContentView.
 - `gameKey` = `"igdb:<id>"` or `"custom:<uuid>"`.
 
 ### Services (in GamesCore)
+- Catalog JSON is decoded with the shared `CatalogFormat` types (the same ones the builder encodes with).
 - `CatalogService` (actor): fetch `index.json` with ETag; download a platform's file on first open; re-check non-frozen platforms the user has opened (on launch, throttled, and by pull-to-refresh); hand files to the importer.
 - `GameSearch`: global search over `search-index.json` (in memory), used by list "Add games" and by "Find a game".
 - `BackupService`: Codable export of the whole user store → `.fileExporter` (Files/iCloud Drive); import with merge. Optional automatic weekly backup file.
@@ -75,35 +82,36 @@ The repo today is a fresh template (`GamesOfOurLives/MyApp.swift`, `ContentView.
 4. **Settings:** catalog status and refresh, downloaded-platform cache size, iCloud sync status, export/import backup, IGDB attribution.
 
 ## Work units (one branch + PR each)
-Repos: app = `christian-b-cox/GamesOfOurLives` (public), catalog = `christian-b-cox/games-catalog` (public).
+Everything lives in the one repo `christian-b-cox/GamesOfOurLives`; the area tag says where each PR works.
 Tick each box in the PR that completes it. Start a fresh Claude session per PR.
 
 - [x] 1. *app* Swift 6 mode, untrack `xcuserdata`, `docs/PLAN.md`, `CLAUDE.md`
 - [ ] 2. *app* `GamesCore` local package + Swift Testing target wired into the app
-- [ ] 3. *app* CI workflow (build + test on PRs)
-- [ ] 4. *catalog* builder CLI: IGDB auth + query for one platform
-- [ ] 5. *catalog* `platforms.yml` + all platforms + search index output (log Arcade size)
-- [ ] 6. *catalog* tiered workflow + Pages (see Workflow security)
-- [ ] 7. *app* `Ranking` pure logic (fractional positions, binary insertion), with tests
-- [ ] 8. *app* user-store models V1 + migration plan
-- [ ] 9. *app* catalog-store models + two-store container + iCloud capability (real bundle ID needed: currently `devplaceholder…`)
-- [ ] 10. *app* dedupe after sync
-- [ ] 11. *app* catalog download + importer
-- [ ] 12. *app* bundled index + global search
-- [ ] 13. *app* TabView shell + Platforms tab (sections, favorites)
-- [ ] 14. *app* Continue card + `PlatformState` tracking
-- [ ] 15. *app* platform review: list mode
-- [ ] 16. *app* Quick Review card mode
-- [ ] 17. *app* Arcade search + prompts
-- [ ] 18. *app* manual/custom add
-- [ ] 19. *app* Library + filters
-- [ ] 20. *app* Lists: create/edit/delete + Top 100 seed
-- [ ] 21. *app* list detail: drag/move/delete + cap
-- [ ] 22. *app* add-games sheet (Library + All Games) + scope
-- [ ] 23. *app* head-to-head (opt-in)
-- [ ] 24. *app* backup export/import
-- [ ] 25. *app* Settings + catalog refresh UI
-- [ ] 26. *(optional, skippable)* Cloudflare Worker `GET /search`: holds the IGDB secret, caches the token in KV, trims results and caches them at the edge, rate-limited; App Attest later. Adds a "Search IGDB" button to the manual-add form when it's configured.
+- [ ] 3. *app* `app-ci.yml`: build + test on PRs, `paths:` filtered to skip `Tools/**`-only changes
+- [ ] 4. *catalog* `Packages/CatalogFormat`: shared Codable types for index / platform / search-index JSON, with round-trip tests; the app depends on it
+- [ ] 5. *catalog* `Tools/catalog-builder` CLI: IGDB auth + query for one platform
+- [ ] 6. *catalog* `platforms.yml` + all platforms + search index output (log Arcade size)
+- [ ] 7. *catalog* tiered workflow + Pages (see Workflow security)
+- [ ] 8. *app* `Ranking` pure logic (fractional positions, binary insertion), with tests
+- [ ] 9. *app* user-store models V1 + migration plan
+- [ ] 10. *app* catalog-store models + two-store container + iCloud capability (real bundle ID needed: currently `devplaceholder…`)
+- [ ] 11. *app* dedupe after sync
+- [ ] 12. *app* catalog download + importer
+- [ ] 13. *app* bundled index + global search
+- [ ] 14. *app* TabView shell + Platforms tab (sections, favorites)
+- [ ] 15. *app* Continue card + `PlatformState` tracking
+- [ ] 16. *app* platform review: list mode
+- [ ] 17. *app* Quick Review card mode
+- [ ] 18. *app* Arcade search + prompts
+- [ ] 19. *app* manual/custom add
+- [ ] 20. *app* Library + filters
+- [ ] 21. *app* Lists: create/edit/delete + Top 100 seed
+- [ ] 22. *app* list detail: drag/move/delete + cap
+- [ ] 23. *app* add-games sheet (Library + All Games) + scope
+- [ ] 24. *app* head-to-head (opt-in)
+- [ ] 25. *app* backup export/import
+- [ ] 26. *app* Settings + catalog refresh UI
+- [ ] 27. *(optional, skippable)* Cloudflare Worker `GET /search`: holds the IGDB secret, caches the token in KV, trims results and caches them at the edge, rate-limited; App Attest later. Adds a "Search IGDB" button to the manual-add form when it's configured.
 
 ## Verification
 - **Unit tests (Swift Testing):** fractional positions and renormalize, binary-insertion comparison counts, catalog JSON decoding, backup round-trip (export → wipe → import → equal), dedupe.
