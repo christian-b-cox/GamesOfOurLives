@@ -87,7 +87,7 @@ Tick each box in the PR that completes it. Start a fresh Claude session per PR.
 
 - [x] 1. *app* Swift 6 mode, untrack `xcuserdata`, `docs/PLAN.md`, `CLAUDE.md`
 - [x] 2. *app* `GamesCore` local package + Swift Testing target wired into the app
-- [ ] 3. *app* `app-ci.yml`: build + test on PRs, `paths:` filtered to skip `Tools/**`-only changes
+- [x] 3. *app* `app-ci.yml`: build + test on PRs, `paths:` filtered to skip `Tools/**`-only changes
 - [ ] 4. *catalog* `Packages/CatalogFormat`: shared Codable types for index / platform / search-index JSON, with round-trip tests; the app depends on it
 - [ ] 5. *catalog* `Tools/catalog-builder` CLI: IGDB auth + query for one platform
 - [ ] 6. *catalog* `platforms.yml` + all platforms + search index output (log Arcade size)
