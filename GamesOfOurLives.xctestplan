@@ -1,0 +1,31 @@
+{
+  "configurations" : [
+    {
+      "id" : "4B674156-C498-4F9B-B299-76230AD21F88",
+      "name" : "Test Scheme Action",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "codeCoverage" : false,
+    "performanceAntipatternCheckerEnabled" : true,
+    "targetForVariableExpansion" : {
+      "containerPath" : "container:GamesOfOurLives.xcodeproj",
+      "identifier" : "000000000000000100000000",
+      "name" : "GamesOfOurLives"
+    },
+    "testInteropMode" : "complete"
+  },
+  "testTargets" : [
+    {
+      "target" : {
+        "containerPath" : "container:Packages\/GamesCore",
+        "identifier" : "GamesCoreTests",
+        "name" : "GamesCoreTests"
+      }
+    }
+  ],
+  "version" : 1
+}

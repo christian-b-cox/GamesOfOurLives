@@ -17,5 +17,7 @@ SwiftUI iPhone app for building ranked game lists (chiefly a Top 100). The full 
 - IGDB credentials live only in the `igdb` GitHub environment (restricted to `main`). Never put them in code, logs or `run:` interpolation; see "Workflow security" in `docs/PLAN.md`.
 
 ## Commands
-`xcode-select` points at CommandLineTools, so prefix xcodebuild with `DEVELOPER_DIR=/Applications/Xcode-27.2.0.app/Contents/Developer`.
-- Build: `xcodebuild -project GamesOfOurLives.xcodeproj -scheme GamesOfOurLives -destination 'generic/platform=iOS Simulator' build`
+Open `GamesOfOurLives.xcworkspace` (not the `.xcodeproj`): it includes the local packages, so their tests run from the app scheme.
+- Build: `xcodebuild -workspace GamesOfOurLives.xcworkspace -scheme GamesOfOurLives -destination 'generic/platform=iOS Simulator' build`
+- Test: `xcodebuild -workspace GamesOfOurLives.xcworkspace -scheme GamesOfOurLives -destination 'platform=iOS Simulator,name=<an iOS 27.2 device>' test`
+- Package tests only (fast, on the Mac): `swift test --package-path Packages/GamesCore`
