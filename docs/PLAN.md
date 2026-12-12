@@ -11,7 +11,7 @@ An iPhone app (SwiftUI) for building a "Top 100 games of all time" list, and any
 The repo today is a fresh template (`GamesOfOurLives/MyApp.swift`, `ContentView.swift`) targeting iOS 27.2 with `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`, Swift 5.0 language mode. The user is an experienced Apple developer who wants this to be a learning project using industry-standard practices.
 
 ## Decisions made
-- **Game data:** IGDB (Twitch) → **GitHub Action** → per-platform JSON → **GitHub Pages**. Platforms are tiered (`daily` current-gen, `weekly` still-active last-gen, `frozen` retro); scheduled runs rebuild only the due tiers. The app downloads a platform's file the first time it's opened, caches it, and checks for updates (ETag) only on non-frozen platforms. Upcoming games are included so new releases appear on launch day.
+- **Game data:** IGDB (Twitch) → **GitHub Action** → per-platform JSON → **GitHub Pages**. Platforms are tiered (`daily`: current-gen; `monthly`: everything else); scheduled runs rebuild only the due tiers. The app downloads a platform's file the first time it's opened, caches it, and checks it for updates (ETag) at its tier's cadence. Upcoming games are included so new releases appear on launch day.
 - **User data:** **SwiftData + CloudKit private DB** (free to the developer; each user's own iCloud quota) plus JSON export/import backup. A backend (e.g. Supabase) is deferred until a feature needs it (e.g. public list sharing).
 - **Ranking:** drag-and-drop is the core. Head-to-head is an **opt-in** tool. Lists are generic (name, optional cap, optional platform/genre scope). "Top 100" is seeded by default and pinned.
 - **Cloudflare Worker live search:** last phase, **fully optional**. Skipping it changes nothing else; missing games use the same manual-add flow as Arcade.
@@ -22,19 +22,19 @@ The repo today is a fresh template (`GamesOfOurLives/MyApp.swift`, `ContentView.
 ```
 GamesOfOurLives/               app target
 Packages/GamesCore/            app logic + models (+ tests)
-Packages/CatalogFormat/        shared Codable types for the catalog JSON (+ tests)
-Tools/catalog-builder/         Swift CLI, depends on CatalogFormat
+Packages/CatalogFiles/         shared Codable types for the catalog JSON (+ tests)
+Tools/catalog-builder/         Swift CLI, depends on CatalogFiles
 .github/workflows/             app-ci.yml, catalog.yml (each paths-filtered)
 ```
-Why one repo: the builder and the app share `CatalogFormat`, so the JSON contract can't drift (a format change is one PR the compiler checks). Repo activity also keeps the scheduled catalog workflow from being auto-disabled (GitHub disables it after 60 days of inactivity). A public repo gets unlimited Actions minutes (including macOS) and free Pages. Generated catalog data goes only to the `gh-pages` branch, never to `main`, and is served at `https://christian-b-cox.github.io/GamesOfOurLives/v1/…`.
+Why one repo: the builder and the app share `CatalogFiles`, so the JSON contract can't drift (a format change is one PR the compiler checks). Repo activity also keeps the scheduled catalog workflow from being auto-disabled (GitHub disables it after 60 days of inactivity). A public repo gets unlimited Actions minutes (including macOS) and free Pages. Generated catalog data goes only to the `gh-pages` branch, never to `main`, and is served at `https://christian-b-cox.github.io/GamesOfOurLives/v1/…`.
 
 ### Catalog pipeline (`Tools/catalog-builder`)
-- `catalog-builder`: a Swift command-line package (same language as the app; runs on ubuntu via `swift-actions/setup-swift`). It encodes output with `CatalogFormat` types.
+- `catalog-builder`: a Swift command-line package (same language as the app; runs on ubuntu via `swift-actions/setup-swift`). It encodes output with `CatalogFiles` types.
   - It authenticates via the Twitch client-credentials flow and queries IGDB `release_dates` filtered to platform plus the North America region. It keeps main games only (excluding DLC, bundles and editions; verify the exact `game_type`/`version_parent` filters against current IGDB docs), with fields for title, US date, genres and cover image id. It pages 500 at a time and respects the 4 requests/second limit.
-  - `platforms.yml` config: curated list of consoles and handhelds (~50–60; PC/mobile excluded at first, since their catalogs are huge), each with `igdbID`, `slug`, `name`, `manufacturer`, `generation`, `refresh: daily|weekly|frozen`, and a `regionFilter` (on for consoles, **off for Arcade**).
+  - `platforms.yml` config: curated list of consoles and handhelds (~50–60; PC/mobile excluded at first, since their catalogs are huge), each with `igdbID`, `slug`, `name`, `manufacturer`, `generation`, `refresh: daily|monthly`, and a `regionFilter` (on for consoles, **off for Arcade**).
   - Arcade size check: the first build logs the Arcade game count and file size. It's expected to be a few thousand games, about 0.5 MB raw and about 150 KB gzipped. If it comes out huge or noisy, set Arcade to `catalog: none` in `platforms.yml`, and the app falls back to prompts plus freeform add only. The Arcade screen handles both cases.
-  - Output: `v1/index.json` (platform metadata, count, content hash, updatedAt, refresh tier) + `v1/platforms/<slug>.json` + `v1/search-index.json` (a slim `{id, title, year, platforms}` list across all platforms for global search, about 1 MB gzipped).
-- `.github/workflows/catalog.yml` (`paths:` filtered to `Tools/**` and `Packages/CatalogFormat/**` for push/PR triggers): `schedule` daily (builds the `daily` tier; also the `weekly` tier on Sundays) + `workflow_dispatch` with a `platforms` input (`all` or slugs) for one-off/frozen rebuilds. It commits to `gh-pages` only if the hashes changed.
+  - Output: `v1/index.json` (platform metadata, count, content hash, updatedAt, refresh tier) + `v1/platforms/<slug>.json` + `v1/search-index.json` (a slim `{id, title, year, platforms, genres, coverImageID}` list across all platforms for global search; it carries the game-level fields a list entry's snapshot needs, so adding a game from search doesn't need its platform file. Size to be measured in item 6; it was estimated at about 1 MB gzipped before covers and genres were added).
+- `.github/workflows/catalog.yml` (`paths:` filtered to `Tools/**` and `Packages/CatalogFiles/**` for push/PR triggers): `schedule` daily (builds the `daily` tier; also the `monthly` tier on the 1st of each month) + `workflow_dispatch` with a `platforms` input (`all` or slugs) for one-off rebuilds. It commits to `gh-pages` only if the hashes changed.
 - **Workflow security** (the repo is public):
   - The Twitch client ID/secret live in an `igdb` **deployment environment** restricted to `main`, with no required reviewers so the cron job isn't blocked.
   - Secrets are passed to steps via `env:` and never interpolated into `run:`.
@@ -61,8 +61,8 @@ Why one repo: the builder and the app share `CatalogFormat`, so the JSON contrac
 - `gameKey` = `"igdb:<id>"` or `"custom:<uuid>"`.
 
 ### Services (in GamesCore)
-- Catalog JSON is decoded with the shared `CatalogFormat` types (the same ones the builder encodes with).
-- `CatalogService` (actor): fetch `index.json` with ETag; download a platform's file on first open; re-check non-frozen platforms the user has opened (on launch, throttled, and by pull-to-refresh); hand files to the importer.
+- Catalog JSON is decoded with the shared `CatalogFiles` types (the same ones the builder encodes with).
+- `CatalogService` (actor): fetch `index.json` and `search-index.json` with ETag on launch (throttled) and by pull-to-refresh; download a platform's file on first open; re-check opened platforms at their tier's cadence (daily: on launch, throttled; monthly: when the last check is over a month old), and on pull-to-refresh; hand files to the importer.
 - `GameSearch`: global search over `search-index.json` (in memory), used by list "Add games" and by "Find a game".
 - `BackupService`: Codable export of the whole user store → `.fileExporter` (Files/iCloud Drive); import with merge. Optional automatic weekly backup file.
 - `Ranking`: pure functions for fractional positions (with periodic renormalize) and **binary-insertion head-to-head** (about log₂(n) comparisons; resumable state).
@@ -88,7 +88,7 @@ Tick each box in the PR that completes it. Start a fresh Claude session per PR.
 - [x] 1. *app* Swift 6 mode, untrack `xcuserdata`, `docs/PLAN.md`, `CLAUDE.md`
 - [x] 2. *app* `GamesCore` local package + Swift Testing target wired into the app
 - [x] 3. *app* `app-ci.yml`: build + test on PRs, `paths:` filtered to skip `Tools/**`-only changes
-- [ ] 4. *catalog* `Packages/CatalogFormat`: shared Codable types for index / platform / search-index JSON, with round-trip tests; the app depends on it
+- [x] 4. *catalog* `Packages/CatalogFiles`: shared Codable types for index / platform / search-index JSON, with round-trip tests; the app depends on it
 - [ ] 5. *catalog* `Tools/catalog-builder` CLI: IGDB auth + query for one platform
 - [ ] 6. *catalog* `platforms.yml` + all platforms + search index output (log Arcade size)
 - [ ] 7. *catalog* tiered workflow + Pages (see Workflow security)

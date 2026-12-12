@@ -14,12 +14,13 @@ SwiftUI iPhone app for building ranked game lists (chiefly a Top 100). The full 
 - Tests use Swift Testing (`import Testing`), not XCTest.
 - Indent Swift with 2 spaces.
 - `GamesCore` uses MainActor default isolation; mark pure value/logic types *and each of their extensions* `nonisolated`.
+- `CatalogFiles` is the exception: no MainActor default (plain data shared with the Linux builder and background importers), Foundation only, so it builds on Linux.
 - Persistence: SwiftData with two configurations: a catalog cache (not synced) and the user store (CloudKit private DB). CloudKit model rules: no `.unique`, every property defaulted or optional, optional relationships with inverses.
-- Monorepo: the app, `Packages/GamesCore`, `Packages/CatalogFormat` (the JSON contract shared by the app and the builder), and `Tools/catalog-builder` (IGDB → JSON). Catalog data is published only to the `gh-pages` branch (served by GitHub Pages), never committed to `main`.
+- Monorepo: the app, `Packages/GamesCore`, `Packages/CatalogFiles` (the JSON contract shared by the app and the builder), and `Tools/catalog-builder` (IGDB → JSON). Catalog data is published only to the `gh-pages` branch (served by GitHub Pages), never committed to `main`.
 - IGDB credentials live only in the `igdb` GitHub environment (restricted to `main`). Never put them in code, logs or `run:` interpolation; see "Workflow security" in `docs/PLAN.md`.
 
 ## Commands
 Open `GamesOfOurLives.xcworkspace` (not the `.xcodeproj`): it includes the local packages, so their tests run from the app scheme.
 - Build: `xcodebuild -workspace GamesOfOurLives.xcworkspace -scheme GamesOfOurLives -destination 'generic/platform=iOS Simulator' build`
 - Test: `xcodebuild -workspace GamesOfOurLives.xcworkspace -scheme GamesOfOurLives -destination 'platform=iOS Simulator,name=iPhone 16,OS=27.2' test`
-- Package tests only (fast, on the Mac): `swift test --package-path Packages/GamesCore`, or in Xcode the `GamesCoreTests` scheme on My Mac.
+- Package tests only (fast, on the Mac): `swift test --package-path Packages/GamesCore` (or `Packages/CatalogFiles`), or in Xcode the package's test scheme (e.g. `GamesCoreTests`) on My Mac.
