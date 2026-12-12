@@ -25,6 +25,13 @@
         "identifier" : "GamesCoreTests",
         "name" : "GamesCoreTests"
       }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:Packages\/CatalogFiles",
+        "identifier" : "CatalogFilesTests",
+        "name" : "CatalogFilesTests"
+      }
     }
   ],
   "version" : 1
