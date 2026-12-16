@@ -25,10 +25,12 @@ jobs:
     name: Build and test on Linux
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    # The official Swift image, pinned by digest. No secrets in this job:
-    # the tests use canned IGDB responses.
+    # The official Swift image, pinned by digest, pulled from Amazon's
+    # public mirror of Docker's official images: runners share IP
+    # addresses, and Docker Hub rate-limits anonymous pulls per IP. No
+    # secrets in this job: the tests use canned IGDB responses.
     container:
-      image: swift:6.4.3-noble@sha256:2bc2056cd84d930f86b8a292858f7696b0e469e95d06cd74f4a542666dd32222
+      image: public.ecr.aws/docker/library/swift:6.4.3-noble@sha256:2bc2056cd84d930f86b8a292858f7696b0e469e95d06cd74f4a542666dd32222
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
