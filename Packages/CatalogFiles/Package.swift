@@ -5,7 +5,7 @@ let package = Package(
   name: "CatalogFiles",
   platforms: [.iOS("27.2"), .macOS("27.0")],
   products: [
-    .library(name: "CatalogFiles", targets: ["CatalogFiles"]),
+    .library(name: "CatalogFiles", targets: ["CatalogFiles"])
   ],
   targets: [
     // Deliberately no MainActor default isolation: these are plain data

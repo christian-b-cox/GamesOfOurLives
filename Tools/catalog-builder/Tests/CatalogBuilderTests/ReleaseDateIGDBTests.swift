@@ -1,6 +1,7 @@
 import CatalogFiles
 import Foundation
 import Testing
+
 @testable import CatalogBuilder
 
 struct ReleaseDateIGDBTests {

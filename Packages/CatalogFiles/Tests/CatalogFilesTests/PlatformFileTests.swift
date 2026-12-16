@@ -1,8 +1,8 @@
-import Testing
 import CatalogFiles
+import Testing
 
 struct PlatformFileTests {
-  static let file = PlatformFile(slug: "nes", games: [
+  static let games = [
     GameEntry(
       igdbID: 1068,
       title: "Super Mario Bros.",
@@ -17,7 +17,8 @@ struct PlatformFileTests {
       genres: [],
       coverImageID: nil
     ),
-  ])
+  ]
+  static let file = PlatformFile(slug: "nes", games: games)
 
   @Test func decodesFixture() throws {
     let json = #"""

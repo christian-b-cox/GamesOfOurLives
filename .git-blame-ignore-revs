@@ -1,0 +1,6 @@
+# Commits that only reformat code, skipped by GitHub's blame view so blame
+# shows who really wrote each line. Locally, enable once per clone with:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Format all Swift files with swift-format
+7edc3d544f7d7ca35fe2c73857fb4f6763786136

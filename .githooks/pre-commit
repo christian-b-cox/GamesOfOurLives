@@ -1,0 +1,28 @@
+#!/bin/sh
+# Formats staged Swift files with swift-format (settings: .swift-format)
+# before each commit. Enable once per clone:
+#   git config core.hooksPath .githooks
+#
+# A file that also has unstaged changes isn't touched, since formatting it
+# would mix in work you didn't stage; the commit stops so you can format
+# and stage it yourself. Skip the hook once with `git commit --no-verify`.
+set -eu
+
+files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.swift')
+[ -z "$files" ] && exit 0
+
+status=0
+for file in $files; do
+  if git diff --quiet -- "$file"; then
+    xcrun swift-format format --in-place "$file"
+    if ! git diff --quiet -- "$file"; then
+      echo "pre-commit: formatted $file" >&2
+      git add "$file"
+    fi
+  else
+    echo "pre-commit: $file has unstaged changes. Format and stage it, then commit:" >&2
+    echo "  xcrun swift-format format --in-place '$file' && git add '$file'" >&2
+    status=1
+  fi
+done
+exit $status

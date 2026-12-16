@@ -1,8 +1,10 @@
 import Foundation
+
+@testable import CatalogBuilder
+
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
-@testable import CatalogBuilder
 
 /// Throws `failures` first, then replays canned responses, in order, and
 /// records the requests it was sent.

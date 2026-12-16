@@ -1,5 +1,5 @@
-import Testing
 import CatalogFiles
+import Testing
 
 struct SearchIndexTests {
   static let index = SearchIndex(games: [

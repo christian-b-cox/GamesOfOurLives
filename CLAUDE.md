@@ -12,7 +12,7 @@ SwiftUI iPhone app for building ranked game lists (chiefly a Top 100). The full 
 - The project file is Xcode 27's JSON-style `GamesOfOurLives.xcodeproj/project.xcproj` (not `project.pbxproj`). Make small, careful edits there and build afterwards. Prefer having the user toggle capabilities in Xcode.
 - Swift 6 language mode, `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`, approachable concurrency on.
 - Tests use Swift Testing (`import Testing`), not XCTest.
-- Indent Swift with 2 spaces.
+- Format Swift with swift-format (`.swift-format`: 2-space indent, 100-column lines). Enable the pre-commit hook once per clone: `git config core.hooksPath .githooks`.
 - `GamesCore` uses MainActor default isolation; mark pure value/logic types *and each of their extensions* `nonisolated`.
 - `CatalogFiles` is the exception: no MainActor default (plain data shared with the Linux builder and background importers), Foundation only, so it builds on Linux.
 - Persistence: SwiftData with two configurations: a catalog cache (not synced) and the user store (CloudKit private DB). CloudKit model rules: no `.unique`, every property defaulted or optional, optional relationships with inverses.

@@ -34,6 +34,7 @@ struct PlatformCommand: AsyncParsableCommand {
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     let fileURL = directory.appending(path: "\(slug).json")
     try data.write(to: fileURL, options: .atomic)
-    print("\(slug): \(file.games.count) games, \(data.count) bytes -> \(fileURL.path(percentEncoded: false))")
+    let path = fileURL.path(percentEncoded: false)
+    print("\(slug): \(file.games.count) games, \(data.count) bytes -> \(path)")
   }
 }

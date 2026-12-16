@@ -9,6 +9,7 @@ on:
       - 'GamesOfOurLives.xcworkspace/**'
       - 'GamesOfOurLives.xctestplan'
       - '.github/workflows/app-ci.yml'
+      - '.swift-format'
   push:
     branches: [main]
     paths:
@@ -18,6 +19,7 @@ on:
       - 'GamesOfOurLives.xcworkspace/**'
       - 'GamesOfOurLives.xctestplan'
       - '.github/workflows/app-ci.yml'
+      - '.swift-format'
 
 permissions:
   contents: read
@@ -44,6 +46,9 @@ jobs:
         run: |
           xcodebuild -version
           xcrun simctl list runtimes
+
+      - name: Check formatting
+        run: xcrun swift-format lint --strict --recursive GamesOfOurLives Packages
 
       - name: Create iPhone 16 simulator
         run: >-

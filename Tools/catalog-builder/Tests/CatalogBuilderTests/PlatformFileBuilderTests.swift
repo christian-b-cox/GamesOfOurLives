@@ -1,6 +1,7 @@
 import CatalogFiles
 import Foundation
 import Testing
+
 @testable import CatalogBuilder
 
 struct PlatformFileBuilderTests {
@@ -49,7 +50,7 @@ struct PlatformFileBuilderTests {
   }
 
   @Test func mapsAResponseToAPlatformFile() throws {
-    let expected = PlatformFile(slug: "nes", games: [
+    let games = [
       GameEntry(
         igdbID: 1022,
         title: "The Legend of Zelda",
@@ -71,7 +72,8 @@ struct PlatformFileBuilderTests {
         genres: [],
         coverImageID: nil
       ),
-    ])
+    ]
+    let expected = PlatformFile(slug: "nes", games: games)
     #expect(try Self.makeFile(from: Self.response) == expected)
   }
 
@@ -93,11 +95,9 @@ struct PlatformFileBuilderTests {
   @Test func outputIsByteStableWhateverTheRowOrder() throws {
     let rows = try JSONDecoder().decode([IGDBReleaseDate].self, from: Data(Self.response.utf8))
     let encoder = CatalogCoding.makeEncoder()
-    let forward = try encoder.encode(PlatformFileBuilder.makePlatformFile(slug: "nes", releaseDates: rows))
-    let reversed = try encoder.encode(
-      PlatformFileBuilder.makePlatformFile(slug: "nes", releaseDates: rows.reversed())
-    )
-    #expect(forward == reversed)
+    let forward = PlatformFileBuilder.makePlatformFile(slug: "nes", releaseDates: rows)
+    let backward = PlatformFileBuilder.makePlatformFile(slug: "nes", releaseDates: rows.reversed())
+    #expect(try encoder.encode(forward) == encoder.encode(backward))
   }
 
   @Test func queryFiltersToUSMainGames() {
