@@ -1,5 +1,5 @@
-import Foundation
 import CatalogFiles
+import Foundation
 
 /// Decodes a JSON fixture with the shared settings.
 func decode<T: Decodable>(_ type: T.Type, from json: String) throws -> T {

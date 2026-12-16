@@ -1,4 +1,5 @@
 import Foundation
+
 #if canImport(FoundationNetworking)
 // On Linux, URLSession lives in a separate module.
 import FoundationNetworking

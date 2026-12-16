@@ -7,7 +7,7 @@ let package = Package(
   // scheduled workflow run it.
   platforms: [.macOS("27.0")],
   products: [
-    .executable(name: "catalog-builder", targets: ["CatalogBuilderCLI"]),
+    .executable(name: "catalog-builder", targets: ["CatalogBuilderCLI"])
   ],
   dependencies: [
     .package(path: "../../Packages/CatalogFiles"),

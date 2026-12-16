@@ -5,16 +5,16 @@ let package = Package(
   name: "GamesCore",
   platforms: [.iOS("27.2"), .macOS("27.0")],
   products: [
-    .library(name: "GamesCore", targets: ["GamesCore"]),
+    .library(name: "GamesCore", targets: ["GamesCore"])
   ],
   dependencies: [
-    .package(path: "../CatalogFiles"),
+    .package(path: "../CatalogFiles")
   ],
   targets: [
     .target(
       name: "GamesCore",
       dependencies: [
-        .product(name: "CatalogFiles", package: "CatalogFiles"),
+        .product(name: "CatalogFiles", package: "CatalogFiles")
       ],
       swiftSettings: [
         .defaultIsolation(MainActor.self),

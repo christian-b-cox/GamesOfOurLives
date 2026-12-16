@@ -1,6 +1,6 @@
+import CatalogFiles
 import Foundation
 import Testing
-import CatalogFiles
 
 struct CatalogIndexTests {
   // 2026-12-01T06:00:00Z

@@ -1,6 +1,7 @@
 import CatalogFiles
 import Foundation
 import Testing
+
 @testable import CatalogBuilder
 
 struct PlatformFileBuilderTests {
@@ -49,29 +50,31 @@ struct PlatformFileBuilderTests {
   }
 
   @Test func mapsAResponseToAPlatformFile() throws {
-    let expected = PlatformFile(slug: "nes", games: [
-      GameEntry(
-        igdbID: 1022,
-        title: "The Legend of Zelda",
-        usReleaseDate: ReleaseDate("1987-07"),
-        genres: ["Adventure", "Role-playing (RPG)"],
-        coverImageID: nil
-      ),
-      GameEntry(
-        igdbID: 1068,
-        title: "Super Mario Bros.",
-        usReleaseDate: ReleaseDate("1985-10-18"),
-        genres: ["Platform"],
-        coverImageID: "co1x7d"
-      ),
-      GameEntry(
-        igdbID: 999_999,
-        title: "Unannounced Game",
-        usReleaseDate: nil,
-        genres: [],
-        coverImageID: nil
-      ),
-    ])
+    let expected = PlatformFile(
+      slug: "nes",
+      games: [
+        GameEntry(
+          igdbID: 1022,
+          title: "The Legend of Zelda",
+          usReleaseDate: ReleaseDate("1987-07"),
+          genres: ["Adventure", "Role-playing (RPG)"],
+          coverImageID: nil
+        ),
+        GameEntry(
+          igdbID: 1068,
+          title: "Super Mario Bros.",
+          usReleaseDate: ReleaseDate("1985-10-18"),
+          genres: ["Platform"],
+          coverImageID: "co1x7d"
+        ),
+        GameEntry(
+          igdbID: 999_999,
+          title: "Unannounced Game",
+          usReleaseDate: nil,
+          genres: [],
+          coverImageID: nil
+        ),
+      ])
     #expect(try Self.makeFile(from: Self.response) == expected)
   }
 
@@ -93,7 +96,8 @@ struct PlatformFileBuilderTests {
   @Test func outputIsByteStableWhateverTheRowOrder() throws {
     let rows = try JSONDecoder().decode([IGDBReleaseDate].self, from: Data(Self.response.utf8))
     let encoder = CatalogCoding.makeEncoder()
-    let forward = try encoder.encode(PlatformFileBuilder.makePlatformFile(slug: "nes", releaseDates: rows))
+    let forward = try encoder.encode(
+      PlatformFileBuilder.makePlatformFile(slug: "nes", releaseDates: rows))
     let reversed = try encoder.encode(
       PlatformFileBuilder.makePlatformFile(slug: "nes", releaseDates: rows.reversed())
     )

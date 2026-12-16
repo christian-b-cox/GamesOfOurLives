@@ -1,5 +1,5 @@
-import Testing
 import CatalogFiles
+import Testing
 
 struct CatalogCodingTests {
   /// Stable bytes are what make content hashes meaningful.
@@ -12,7 +12,7 @@ struct CatalogCodingTests {
         platforms: ["nes"],
         genres: ["Puzzle"],
         coverImageID: nil
-      ),
+      )
     ])
     let data = try CatalogCoding.makeEncoder().encode(index)
     #expect(

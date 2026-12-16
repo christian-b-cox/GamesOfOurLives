@@ -1,6 +1,6 @@
+import CatalogFiles
 import Foundation
 import Testing
-import CatalogFiles
 
 struct ReleaseDateTests {
   @Test(arguments: [
