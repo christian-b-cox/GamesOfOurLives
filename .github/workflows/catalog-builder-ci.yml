@@ -6,12 +6,14 @@ on:
       - 'Tools/catalog-builder/**'
       - 'Packages/CatalogFiles/**'
       - '.github/workflows/catalog-builder-ci.yml'
+      - '.swift-format'
   push:
     branches: [main]
     paths:
       - 'Tools/catalog-builder/**'
       - 'Packages/CatalogFiles/**'
       - '.github/workflows/catalog-builder-ci.yml'
+      - '.swift-format'
 
 permissions:
   contents: read
@@ -39,6 +41,9 @@ jobs:
 
       - name: Show toolchain
         run: swift --version
+
+      - name: Check formatting
+        run: swift format lint --strict --recursive Packages/CatalogFiles Tools/catalog-builder
 
       - name: Test CatalogFiles
         run: swift test --package-path Packages/CatalogFiles
