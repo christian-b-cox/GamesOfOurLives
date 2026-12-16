@@ -9,3 +9,9 @@ updates:
         patterns: ['*']
     commit-message:
       prefix: ci
+  - package-ecosystem: swift
+    directory: /Tools/catalog-builder
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: catalog

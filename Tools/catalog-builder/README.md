@@ -1,0 +1,67 @@
+# catalog-builder
+
+Builds the catalog JSON the app downloads, from [IGDB](https://api-docs.igdb.com/).
+It encodes with the shared `CatalogFiles` types. It runs on macOS and on Linux (CI).
+
+```
+catalog-builder platform --igdb-id 18 --slug nes   # writes build/catalog/v1/platforms/nes.json
+catalog-builder lookups                            # prints IGDB's lookup tables
+catalog-builder query games 'fields name; limit 5;'  # runs any query, prints the JSON
+```
+
+## Credentials
+
+The builder reads a Twitch app's credentials from `TWITCH_CLIENT_ID` and
+`TWITCH_CLIENT_SECRET`, and from nowhere else. Never put them in a file in
+the repo, in code, or on a command line. In CI they come from the `igdb`
+environment's secrets.
+
+On a Mac, keep them in your login Keychain. One-time setup: each command
+prompts for the value, so it stays out of your shell history:
+
+```sh
+security add-generic-password -a "$USER" -s catalog-builder.twitch-client-id -w
+security add-generic-password -a "$USER" -s catalog-builder.twitch-client-secret -w
+```
+
+Then run the builder through `run-local.sh`. It exports the two variables
+to the builder's process only:
+
+```sh
+Tools/catalog-builder/run-local.sh platform --igdb-id 18 --slug nes
+```
+
+The first run asks you to allow `security` to read each Keychain item.
+
+## Tests
+
+```sh
+swift test --package-path Tools/catalog-builder
+```
+
+The tests use canned IGDB responses, so they need no network access or
+credentials.
+
+## Useful queries
+
+`query` posts any [Apicalypse](https://api-docs.igdb.com/#apicalypse-1) query. Run them
+through `run-local.sh`; save long output to a file.
+
+```sh
+R=Tools/catalog-builder/run-local.sh
+
+# A platform's IGDB id (for --igdb-id)
+$R query platforms 'fields name, abbreviation; where name ~ *"PlayStation 5"*;'
+
+# How IGDB classifies a game: type, parent, edition-of, platforms
+$R query games 'fields name, game_type.type, parent_game.name, version_parent.name, platforms.abbreviation; where name = "Elden Ring: Shadow of the Erdtree";'
+
+# A game's raw release dates on a platform (date is midnight UTC; IGDB never returns d)
+$R query release_dates 'fields date, date_format, y, m, human, release_region; where game = 358 & platform = 18;'
+
+# Several queries in one request (up to 10), each result under its name
+$R query multiquery '
+query games "Expansions" { fields name, parent_game.name; where game_type = 2; sort total_rating_count desc; limit 30; };
+query release_dates/count "PS5 NA rows" { where platform = 167 & release_region = 2; };
+' > ~/Desktop/igdb-output.json
+```
