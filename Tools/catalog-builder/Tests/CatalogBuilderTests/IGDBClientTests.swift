@@ -44,11 +44,10 @@ struct IGDBClientTests {
       Row.self, from: "release_dates", fields: "y", filter: "platform = 18"
     )
     #expect(rows.map(\.id) == Array(1...1003))
-    #expect(
-      await transport.bodies
-        == [0, 500, 1000].map {
-          "fields y; where platform = 18 & id > \($0); sort id asc; limit 500;"
-        })
+    let expectedBodies = [0, 500, 1000].map {
+      "fields y; where platform = 18 & id > \($0); sort id asc; limit 500;"
+    }
+    #expect(await transport.bodies == expectedBodies)
   }
 
   @Test func stopsAfterAnEmptyPage() async throws {
@@ -116,10 +115,8 @@ struct IGDBClientTests {
   @Test func reportsQueryErrorsWithoutRetrying() async {
     let body = #"[{"title":"Syntax Error","status":400}]"#
     let transport = FakeTransport([(400, body)])
-    await #expect(
-      throws: CatalogBuilderError.httpStatus(
-        400, url: "https://api.igdb.com/v4/games", message: body)
-    ) {
+    let url = "https://api.igdb.com/v4/games"
+    await #expect(throws: CatalogBuilderError.httpStatus(400, url: url, message: body)) {
       try await Self.makeClient(transport).post("games", query: "fields;")
     }
     #expect(await transport.requests.count == 1)

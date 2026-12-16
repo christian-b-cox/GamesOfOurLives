@@ -2,24 +2,23 @@ import CatalogFiles
 import Testing
 
 struct PlatformFileTests {
-  static let file = PlatformFile(
-    slug: "nes",
-    games: [
-      GameEntry(
-        igdbID: 1068,
-        title: "Super Mario Bros.",
-        usReleaseDate: ReleaseDate(year: 1985, month: 10, day: 18),
-        genres: ["Platform"],
-        coverImageID: "co1x7d"
-      ),
-      GameEntry(
-        igdbID: 999_999,
-        title: "Unannounced Game",
-        usReleaseDate: nil,
-        genres: [],
-        coverImageID: nil
-      ),
-    ])
+  static let games = [
+    GameEntry(
+      igdbID: 1068,
+      title: "Super Mario Bros.",
+      usReleaseDate: ReleaseDate(year: 1985, month: 10, day: 18),
+      genres: ["Platform"],
+      coverImageID: "co1x7d"
+    ),
+    GameEntry(
+      igdbID: 999_999,
+      title: "Unannounced Game",
+      usReleaseDate: nil,
+      genres: [],
+      coverImageID: nil
+    ),
+  ]
+  static let file = PlatformFile(slug: "nes", games: games)
 
   @Test func decodesFixture() throws {
     let json = #"""
