@@ -28,7 +28,8 @@ extension ReleaseDate {
   }
 
   /// Year, month and day from `date`, read in UTC: IGDB stores midnight
-  /// UTC of the release day. Without a `date`, the year and month from `y`/`m`, and no day.
+  /// UTC of the release day. Without a `date`, the year and month from
+  /// `y`/`m`, and no day.
   private static func components(of releaseDate: IGDBReleaseDate) -> (Int?, Int?, Int?) {
     guard let timestamp = releaseDate.date else {
       return (releaseDate.year, releaseDate.month, nil)

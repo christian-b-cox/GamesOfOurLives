@@ -41,3 +41,27 @@ swift test --package-path Tools/catalog-builder
 
 The tests use canned IGDB responses, so they need no network access or
 credentials.
+
+## Useful queries
+
+`query` posts any [Apicalypse](https://api-docs.igdb.com/#apicalypse-1) query. Run them
+through `run-local.sh`; save long output to a file.
+
+```sh
+R=Tools/catalog-builder/run-local.sh
+
+# A platform's IGDB id (for --igdb-id)
+$R query platforms 'fields name, abbreviation; where name ~ *"PlayStation 5"*;'
+
+# How IGDB classifies a game: type, parent, edition-of, platforms
+$R query games 'fields name, game_type.type, parent_game.name, version_parent.name, platforms.abbreviation; where name = "Elden Ring: Shadow of the Erdtree";'
+
+# A game's raw release dates on a platform (date is midnight UTC; IGDB never returns d)
+$R query release_dates 'fields date, date_format, y, m, human, release_region; where game = 358 & platform = 18;'
+
+# Several queries in one request (up to 10), each result under its name
+$R query multiquery '
+query games "Expansions" { fields name, parent_game.name; where game_type = 2; sort total_rating_count desc; limit 30; };
+query release_dates/count "PS5 NA rows" { where platform = 167 & release_region = 2; };
+' > ~/Desktop/igdb-output.json
+```
