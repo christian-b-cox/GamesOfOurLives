@@ -8,7 +8,8 @@ struct PlatformFileTests {
       title: "Super Mario Bros.",
       usReleaseDate: ReleaseDate(year: 1985, month: 10, day: 18),
       genres: ["Platform"],
-      coverImageID: "co1x7d"
+      coverImageID: "co1x7d",
+      popularity: 66
     ),
     GameEntry(
       igdbID: 999_999,
@@ -28,6 +29,7 @@ struct PlatformFileTests {
             "coverImageID": "co1x7d",
             "genres": ["Platform"],
             "igdbID": 1068,
+            "popularity": 66,
             "title": "Super Mario Bros.",
             "usReleaseDate": "1985-10-18"
           },

@@ -9,7 +9,8 @@ struct SearchIndexTests {
       year: 1985,
       platforms: ["nes"],
       genres: ["Platform"],
-      coverImageID: "co1x7d"
+      coverImageID: "co1x7d",
+      popularity: 66
     ),
     SearchEntry(
       igdbID: 999_999,
@@ -29,6 +30,7 @@ struct SearchIndexTests {
             "coverImageID": "co1x7d",
             "genres": ["Platform"],
             "igdbID": 1068,
+            "popularity": 66,
             "platforms": ["nes"],
             "title": "Super Mario Bros.",
             "year": 1985

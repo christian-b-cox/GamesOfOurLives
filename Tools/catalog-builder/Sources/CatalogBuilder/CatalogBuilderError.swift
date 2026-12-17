@@ -5,6 +5,8 @@ public enum CatalogBuilderError: Error, Equatable, CustomStringConvertible {
   /// A non-success HTTP status. `message` is the server's explanation.
   case httpStatus(Int, url: String, message: String)
   case nonHTTPResponse
+  case invalidConfig(String)
+  case unknownPlatform(String)
 
   public var description: String {
     switch self {
@@ -14,6 +16,10 @@ public enum CatalogBuilderError: Error, Equatable, CustomStringConvertible {
       "HTTP \(status) from \(url): \(message)"
     case .nonHTTPResponse:
       "The server's response wasn't HTTP."
+    case .invalidConfig(let problem):
+      "platforms.yml: \(problem)."
+    case .unknownPlatform(let slug):
+      "No platform with slug \(slug) in platforms.yml."
     }
   }
 }

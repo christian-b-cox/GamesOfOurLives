@@ -4,10 +4,24 @@ Builds the catalog JSON the app downloads, from [IGDB](https://api-docs.igdb.com
 It encodes with the shared `CatalogFiles` types. It runs on macOS and on Linux (CI).
 
 ```
-catalog-builder platform --igdb-id 18 --slug nes   # writes build/catalog/v1/platforms/nes.json
-catalog-builder lookups                            # prints IGDB's lookup tables
+catalog-builder build                      # every platform in platforms.yml -> build/catalog/v1/
+catalog-builder build --platforms nes,ps5  # only these (or daily, monthly); the rest keep their files
+catalog-builder lookups                    # prints IGDB's lookup tables
 catalog-builder query games 'fields name; limit 5;'  # runs any query, prints the JSON
 ```
+
+## Output
+
+`platforms.yml` lists the platforms; its comments explain each field. `build` writes
+`v1/platforms/<slug>.json` for each selected platform, then `v1/index.json` and
+`v1/search-index.json` from every platform file in the output directory.
+
+The output directory carries state between runs: a platform not built this run keeps its file,
+and a file whose hash hasn't changed keeps its `updatedAt` from the previous `index.json`. A run
+that changes nothing writes identical bytes. In CI the published catalog is checked out into it
+first.
+
+`./sizes.sh` prints every file's size, raw and gzipped, largest first.
 
 ## Credentials
 
@@ -28,7 +42,7 @@ Then run the builder through `run-local.sh`. It exports the two variables
 to the builder's process only:
 
 ```sh
-Tools/catalog-builder/run-local.sh platform --igdb-id 18 --slug nes
+Tools/catalog-builder/run-local.sh build --platforms nes
 ```
 
 The first run asks you to allow `security` to read each Keychain item.

@@ -8,8 +8,7 @@ public struct PlatformEntry: Codable, Hashable, Sendable {
   /// Console generation, or `nil` where it doesn't apply (e.g. Arcade).
   public var generation: Int?
   public var refresh: RefreshTier
-  /// The platform's games file, or `nil` when there is none (Arcade with
-  /// `catalog: none`), in which case the app offers manual add only.
+  /// The platform's games file, or `nil` when it hasn't been built yet.
   public var file: PlatformFileInfo?
 
   public init(

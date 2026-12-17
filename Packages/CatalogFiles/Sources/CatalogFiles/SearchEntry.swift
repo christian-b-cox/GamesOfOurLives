@@ -13,6 +13,8 @@ public struct SearchEntry: Codable, Hashable, Sendable {
   public var genres: [String]
   /// IGDB image id; the app builds the URL and picks the size.
   public var coverImageID: String?
+  /// How widely played the game is; the same scale as `GameEntry.popularity`.
+  public var popularity: Int?
 
   public init(
     igdbID: Int,
@@ -20,7 +22,8 @@ public struct SearchEntry: Codable, Hashable, Sendable {
     year: Int?,
     platforms: [String],
     genres: [String],
-    coverImageID: String?
+    coverImageID: String?,
+    popularity: Int? = nil
   ) {
     self.igdbID = igdbID
     self.title = title
@@ -28,5 +31,6 @@ public struct SearchEntry: Codable, Hashable, Sendable {
     self.platforms = platforms
     self.genres = genres
     self.coverImageID = coverImageID
+    self.popularity = popularity
   }
 }

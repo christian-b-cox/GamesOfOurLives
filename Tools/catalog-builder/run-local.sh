@@ -5,7 +5,7 @@
 # never appear in a file, your shell history or a command line. One-time
 # setup is in README.md.
 #
-# Usage: ./run-local.sh platform --igdb-id 18 --slug nes
+# Usage: ./run-local.sh build --platforms nes
 set -eu
 
 TWITCH_CLIENT_ID=$(security find-generic-password -s catalog-builder.twitch-client-id -w)
