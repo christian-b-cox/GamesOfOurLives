@@ -23,6 +23,17 @@ first.
 
 `./sizes.sh` prints every file's size, raw and gzipped, largest first.
 
+## Publishing
+
+`.github/workflows/catalog.yml` runs the builder, commits the result to the `gh-pages` branch and
+deploys it to `https://christian-b-cox.github.io/GamesOfOurLives/v1/`. It builds the daily tier
+every day, and everything on the 1st of the month and when the builder changes on `main`. To
+rebuild by hand, which also redeploys the site:
+
+```sh
+gh workflow run catalog.yml -f platforms=nes,ps5  # or all, daily, monthly
+```
+
 ## Credentials
 
 The builder reads a Twitch app's credentials from `TWITCH_CLIENT_ID` and

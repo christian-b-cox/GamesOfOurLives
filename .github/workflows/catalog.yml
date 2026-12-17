@@ -1,0 +1,197 @@
+name: Catalog
+
+# Builds the game catalog from IGDB, commits it to the gh-pages branch, and deploys that to GitHub
+# Pages. Three jobs, so that no job has more access than it needs:
+#   build    the IGDB secrets, but a read-only token
+#   publish  can push to the repo, but has no secrets and runs none of our code
+#   deploy   can deploy to Pages, and nothing else
+#
+# There's no pull_request trigger: the igdb environment only admits main, so a PR couldn't build the
+# catalog, and catalog-builder-ci.yml already tests the same paths. Never add pull_request_target.
+
+on:
+  schedule:
+    # Two schedules rather than a date check, so a run that starts late or is re-run the next day
+    # still builds its own tier. The first is repeated in PLATFORMS below. Times are UTC, and off
+    # the hour because GitHub delays or drops runs at busy times.
+    - cron: '17 9 2-31 * *' # daily tier
+    - cron: '17 9 1 * *' # every tier
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: all, daily, monthly, or slugs separated by commas (nes,ps5)
+        type: string
+        required: true
+        default: all
+  push:
+    branches: [main]
+    paths:
+      - 'Tools/catalog-builder/**'
+      - 'Packages/CatalogFiles/**'
+      - '.github/workflows/catalog.yml'
+      - '!**/Tests/**'
+      - '!**/*.md'
+
+permissions:
+  contents: read
+
+# One run at a time, start to finish: each run builds on what the last one published. queue: max
+# makes waiting runs queue up; by default a newer one would cancel the one already waiting.
+concurrency:
+  group: catalog
+  cancel-in-progress: false
+  queue: max
+
+env:
+  # The daily schedule builds the daily tier, a manual run what was asked for, and everything else
+  # (the 1st of the month, a push to main) every platform. If the cron strings ever stop matching,
+  # this falls back to building too much rather than too little.
+  PLATFORMS: >-
+    ${{ github.event.schedule == '17 9 2-31 * *' && 'daily' || inputs.platforms || 'all' }}
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Holds the IGDB secrets and only admits main. deployment: false because this job deploys
+    # nothing; without it, every run would be listed as a deployment.
+    environment:
+      name: igdb
+      deployment: false
+    # The same image as catalog-builder-ci.yml; change both together.
+    container:
+      image: public.ecr.aws/docker/library/swift:6.4.3-noble@sha256:2bc2056cd84d930f86b8a292858f7696b0e469e95d06cd74f4a542666dd32222
+    defaults:
+      run:
+        shell: bash
+    outputs:
+      base: ${{ steps.published.outputs.sha }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Empty on the first run, when there's no gh-pages branch yet. Asking first, rather than
+      # letting the checkout fail, keeps a network error from looking like a first run. It runs
+      # in / because git refuses to run in the workspace, which another user owns.
+      - name: Find the published catalog
+        id: published
+        working-directory: /
+        env:
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          sha=$(git ls-remote "$REPO_URL" refs/heads/gh-pages | cut -f1)
+          echo "gh-pages: ${sha:-no branch yet}"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the published catalog
+        if: steps.published.outputs.sha != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.published.outputs.sha }}
+          path: catalog
+          persist-credentials: false
+
+      # Compiled in its own step, so the packages' build never sees the secrets.
+      - name: Compile catalog-builder
+        run: >-
+          swift build --package-path Tools/catalog-builder -c release
+          --product catalog-builder --force-resolved-versions
+
+      - name: Build the catalog
+        env:
+          TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
+          TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
+        run: >-
+          Tools/catalog-builder/.build/release/catalog-builder build
+          --platforms "$PLATFORMS"
+          --config Tools/catalog-builder/platforms.yml
+          --output catalog
+
+      - name: Upload the catalog
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: catalog
+          path: catalog/v1
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish to gh-pages
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+    steps:
+      # The exact commit the build started from, so the push below is rejected if gh-pages has moved
+      # since (say, when an old run is re-run) instead of overwriting a newer catalog. Keeps its
+      # credentials, unlike the other checkouts, because this job pushes.
+      - name: Check out the published catalog
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.build.outputs.base || github.sha }}
+          persist-credentials: true
+
+      # With no history in common with main, and none of its files.
+      - name: Start the gh-pages branch
+        if: needs.build.outputs.base == ''
+        run: git switch --orphan gh-pages
+
+      - name: Download the catalog
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: catalog
+          path: v1
+
+      # Before the push, so that once gh-pages has moved, nothing in this job is left to fail.
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: .
+
+      - name: Commit if anything changed
+        id: commit
+        env:
+          MESSAGE: |
+            Update catalog (${{ env.PLATFORMS }})
+
+            Built from ${{ github.sha }}
+            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          git add v1
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git diff --cached --stat
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit --quiet --message "$MESSAGE"
+          git push origin HEAD:refs/heads/gh-pages
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+  # A deploy from this workflow rather than Pages' "deploy from a branch", because GitHub doesn't
+  # start a Pages build for commits pushed with GITHUB_TOKEN. Skipped when nothing changed, since
+  # a deploy can change every file's ETag; a manual run always deploys, to repair a failed one.
+  deploy:
+    name: Deploy to Pages
+    needs: publish
+    if: needs.publish.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write # deploy-pages uses it to prove which workflow the deploy comes from
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
