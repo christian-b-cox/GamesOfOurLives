@@ -61,7 +61,7 @@ Why one repo: the builder and the app share `CatalogFiles`, so the JSON contract
      - `platformSlug`: required for Backlog (the platform you own it on), optional for Wishlist (so Siri never has to ask), and filled in from the platform being reviewed for Playing, Played, Paused, Quit and Beaten (editable). That keeps the Library's platform filter working. The snapshot lets the Library and Lists query the user store alone (no cross-store joins) and works for custom games.
    - `CustomGame { id, title, platformSlug (e.g. "arcade"), year?, notes }` → also gets a PlayRecord.
    - `GameList { id, name, iconName, colorName, cap?, scopePlatforms, scopeGenres, sortOrder, usesHeadToHead, entries }`. The icon is an SF Symbol name and the color a name from a fixed palette, both chosen from stock sets. `sortOrder` is the user's order of lists.
-   - `ListEntry { gameKey, position: Double (fractional indexing, so a move writes one row and CloudKit merges cleanly), addedAt, list` + the same denormalized snapshot `}`. Lists hold *games* (gameKey), not game+platform, so RE4 on GCN and PS4 is one entry. A game doesn't need to be in the Library to go on a list.
+   - `ListEntry { gameKey, position: Double (fractional indexing, so a move writes one row and CloudKit merges cleanly), addedAt, list` + the same denormalized snapshot `}`. Lists hold *games* (gameKey), not game+platform, so RE4 on GCN and PS4 is one entry. A game doesn't need to be in the Library to go on a list. Entries sort by `Ranking.SortKey` (position, then `gameKey`), so two that were put in the same place on different devices have the same order everywhere. In a `SortDescriptor`, give `gameKey` the `.lexical` comparator; the default is localized, so it could differ between devices.
    - `PlatformState { slug, isFavorite, favoriteOrder, lastReviewedGameKey?, lastOpenedAt }`. It's created lazily when a platform is first opened or favorited, and drives the Favorites/In Progress sections and Continue.
    - A dedupe pass after sync imports (same gameKey → keep the latest `updatedAt`).
 - `gameKey` = `"igdb:<id>"` or `"custom:<uuid>"`.
@@ -72,7 +72,7 @@ Why one repo: the builder and the app share `CatalogFiles`, so the JSON contract
 - `GameSearch`: global search over `search-index.json` (in memory), used by list "Add games", "Find a game" and the Siri intent.
 - **Siri** (App Intents): "Hey Siri, add a game to Wishlist in GamesOfOurLives" → "Which game?" → "Cuphead" → "Added Cuphead to Wishlist". A spoken phrase can include values the app declares (the statuses) but not free text such as a title, so the title is a follow-up question. It's matched against the bundled search index, so it works offline; with several matches, Siri asks you to pick. Check in that PR whether iOS 27's Siri can take the title in one sentence.
 - `BackupService`: Codable export of the whole user store → `.fileExporter` (Files/iCloud Drive); import with merge. Optional automatic weekly backup file.
-- `Ranking`: pure functions for fractional positions (with periodic renormalize) and **binary-insertion head-to-head** (about log₂(n) comparisons; resumable state).
+- `Ranking`: pure functions for fractional positions (renormalized only when a gap has no `Double` left in it) and **binary-insertion head-to-head** (about log₂(n) comparisons; resumable state).
 
 ## UI (TabView, 4 tabs)
 1. **Platforms** (no onboarding; first launch lands here)
@@ -107,7 +107,7 @@ Tick each box in the PR that completes it. Start a fresh Claude session per PR.
 - [x] 5. *catalog* `Tools/catalog-builder` CLI: IGDB auth + query for one platform
 - [x] 6. *catalog* `platforms.yml` + all platforms + index and search index + popularity
 - [x] 7. *catalog* tiered workflow + Pages (see Workflow security)
-- [ ] 8. *app* `Ranking` pure logic (fractional positions, binary insertion), with tests
+- [x] 8. *app* `Ranking` pure logic (fractional positions, binary insertion), with tests
 - [ ] 9. *app* user-store models V1 + migration plan (one `PlayRecord` per game, status stored as a string)
 - [ ] 10. *app* catalog-store models + two-store container + iCloud capability (real bundle ID needed: currently `devplaceholder…`)
 - [ ] 11. *app* dedupe after sync (by gameKey)
