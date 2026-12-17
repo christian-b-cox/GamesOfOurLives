@@ -17,6 +17,12 @@ struct GameKeyTests {
     #expect(GameKey(rawValue: key.rawValue) == key)
   }
 
+  @Test func encodesAsItsRawValue() throws {
+    let data = try JSONEncoder().encode([GameKey.igdb(1942)])
+    #expect(String(decoding: data, as: UTF8.self) == #"["igdb:1942"]"#)
+    #expect(try JSONDecoder().decode([GameKey].self, from: data) == [.igdb(1942)])
+  }
+
   @Test(arguments: [
     "", "igdb", "igdb:", "igdb:abc", "igdb:0", "igdb:-3", "igdb:+5", "igdb:05",
     "custom:", "custom:not-a-uuid", "steam:123", "IGDB:5",

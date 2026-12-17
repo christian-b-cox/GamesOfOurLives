@@ -3,8 +3,8 @@ import Foundation
 /// Identifies a game across the IGDB catalog and the user's custom games.
 ///
 /// Persisted as its `rawValue` (`"igdb:<id>"` or `"custom:<uuid>"`), because
-/// SwiftData/CloudKit models store a plain `String`.
-public nonisolated enum GameKey: Hashable, Sendable {
+/// SwiftData/CloudKit models store a plain `String`. `Codable` uses the same string.
+public nonisolated enum GameKey: Hashable, Codable, Sendable {
   case igdb(Int)
   case custom(UUID)
 }
