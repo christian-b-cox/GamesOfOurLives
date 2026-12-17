@@ -9,6 +9,6 @@ struct CatalogBuilderCommand: AsyncParsableCommand {
       Reads the Twitch app credentials from the TWITCH_CLIENT_ID and \
       TWITCH_CLIENT_SECRET environment variables.
       """,
-    subcommands: [PlatformCommand.self, LookupsCommand.self, QueryCommand.self]
+    subcommands: [BuildCommand.self, LookupsCommand.self, QueryCommand.self]
   )
 }

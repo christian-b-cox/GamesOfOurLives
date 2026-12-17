@@ -1,0 +1,51 @@
+# The platforms in the catalog. The builder writes v1/platforms/<slug>.json for each, and the app
+# lists them from v1/index.json, so adding one here reaches the app with no app update.
+#
+# igdbID        IGDB platform id: look it up with `query platforms`, never guess it.
+# slug          Permanent: the app stores it with your records. a-z, 0-9 and '-' only.
+# generation    Console generation; omit where it doesn't apply.
+# refresh       daily: still getting releases. monthly: everything else.
+# regionFilter  Default true: only games released in North America or Worldwide. Arcade turns it
+#               off, since IGDB's arcade region data is sparse.
+# lastYear      Drops games dated after this year (modern homebrew on retro platforms). Undated
+#               games are kept: on NES they include real releases such as Clash at Demonhead.
+#
+# Left out for now: they're easy to add later. PC (too big; see the plan's PC item), Wii U,
+# Game & Watch, Sega CD, 32X, every Japan-only platform, and the VR headsets.
+platforms:
+  # Nintendo
+  - { igdbID: 18, slug: nes, name: NES, manufacturer: Nintendo, generation: 3, refresh: monthly, lastYear: 1995 }
+  - { igdbID: 19, slug: snes, name: Super NES, manufacturer: Nintendo, generation: 4, refresh: monthly, lastYear: 1998 }
+  - { igdbID: 4, slug: n64, name: Nintendo 64, manufacturer: Nintendo, generation: 5, refresh: monthly }
+  - { igdbID: 21, slug: gamecube, name: GameCube, manufacturer: Nintendo, generation: 6, refresh: monthly }
+  - { igdbID: 5, slug: wii, name: Wii, manufacturer: Nintendo, generation: 7, refresh: monthly }
+  - { igdbID: 130, slug: switch, name: Nintendo Switch, manufacturer: Nintendo, generation: 8, refresh: daily }
+  - { igdbID: 508, slug: switch-2, name: Nintendo Switch 2, manufacturer: Nintendo, generation: 9, refresh: daily }
+  - { igdbID: 33, slug: game-boy, name: Game Boy, manufacturer: Nintendo, generation: 4, refresh: monthly }
+  - { igdbID: 22, slug: game-boy-color, name: Game Boy Color, manufacturer: Nintendo, generation: 5, refresh: monthly }
+  - { igdbID: 24, slug: game-boy-advance, name: Game Boy Advance, manufacturer: Nintendo, generation: 6, refresh: monthly, lastYear: 2008 }
+  - { igdbID: 20, slug: ds, name: Nintendo DS, manufacturer: Nintendo, generation: 7, refresh: monthly, lastYear: 2014 }
+  - { igdbID: 37, slug: 3ds, name: Nintendo 3DS, manufacturer: Nintendo, generation: 8, refresh: monthly }
+  - { igdbID: 87, slug: virtual-boy, name: Virtual Boy, manufacturer: Nintendo, generation: 5, refresh: monthly }
+  # Sony
+  - { igdbID: 7, slug: ps1, name: PlayStation, manufacturer: Sony, generation: 5, refresh: monthly, lastYear: 2006 }
+  - { igdbID: 8, slug: ps2, name: PlayStation 2, manufacturer: Sony, generation: 6, refresh: monthly }
+  - { igdbID: 9, slug: ps3, name: PlayStation 3, manufacturer: Sony, generation: 7, refresh: monthly }
+  - { igdbID: 48, slug: ps4, name: PlayStation 4, manufacturer: Sony, generation: 8, refresh: daily }
+  - { igdbID: 167, slug: ps5, name: PlayStation 5, manufacturer: Sony, generation: 9, refresh: daily }
+  - { igdbID: 38, slug: psp, name: PSP, manufacturer: Sony, generation: 7, refresh: monthly }
+  - { igdbID: 46, slug: ps-vita, name: PS Vita, manufacturer: Sony, generation: 8, refresh: monthly }
+  # Microsoft
+  - { igdbID: 11, slug: xbox, name: Xbox, manufacturer: Microsoft, generation: 6, refresh: monthly }
+  - { igdbID: 12, slug: xbox-360, name: Xbox 360, manufacturer: Microsoft, generation: 7, refresh: monthly }
+  - { igdbID: 49, slug: xbox-one, name: Xbox One, manufacturer: Microsoft, generation: 8, refresh: daily }
+  - { igdbID: 169, slug: xbox-series, name: Xbox Series X|S, manufacturer: Microsoft, generation: 9, refresh: daily }
+  # Sega
+  - { igdbID: 64, slug: master-system, name: Master System, manufacturer: Sega, generation: 3, refresh: monthly }
+  - { igdbID: 29, slug: genesis, name: Genesis, manufacturer: Sega, generation: 4, refresh: monthly, lastYear: 1998 }
+  - { igdbID: 32, slug: saturn, name: Saturn, manufacturer: Sega, generation: 5, refresh: monthly }
+  - { igdbID: 23, slug: dreamcast, name: Dreamcast, manufacturer: Sega, generation: 6, refresh: monthly, lastYear: 2002 }
+  - { igdbID: 35, slug: game-gear, name: Game Gear, manufacturer: Sega, generation: 4, refresh: monthly }
+  # Others
+  - { igdbID: 117, slug: cd-i, name: CD-i, manufacturer: Philips, generation: 4, refresh: monthly }
+  - { igdbID: 52, slug: arcade, name: Arcade, manufacturer: Arcade, refresh: monthly, regionFilter: false }

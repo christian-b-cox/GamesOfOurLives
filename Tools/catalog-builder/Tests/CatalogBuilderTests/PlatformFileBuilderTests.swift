@@ -92,6 +92,46 @@ struct PlatformFileBuilderTests {
     #expect(file.games.map(\.usReleaseDate) == [ReleaseDate("2000-09-09")])
   }
 
+  @Test func dropsGamesAfterLastYear() throws {
+    let rows = try JSONDecoder().decode([IGDBReleaseDate].self, from: Data(Self.response.utf8))
+    let homebrew = IGDBReleaseDate(
+      id: 107,
+      dateFormat: 0,
+      date: ReleaseDateIGDBTests.timestamp(1990, 1, 1),
+      game: IGDBGame(id: 7777, name: "Homebrew")
+    )
+    let file = PlatformFileBuilder.makePlatformFile(
+      slug: "nes",
+      releaseDates: rows + [homebrew],
+      lastYear: 1989
+    )
+    #expect(file.games.map(\.igdbID) == [1022, 1068, 999_999])
+  }
+
+  @Test func keepsAGameReReleasedAfterLastYear() {
+    let game = IGDBGame(id: 1, name: "Game")
+    let rows = [
+      IGDBReleaseDate(
+        id: 1, dateFormat: 0, date: ReleaseDateIGDBTests.timestamp(1990, 1, 1), game: game
+      ),
+      IGDBReleaseDate(
+        id: 2, dateFormat: 0, date: ReleaseDateIGDBTests.timestamp(2020, 1, 1), game: game
+      ),
+    ]
+    let file = PlatformFileBuilder.makePlatformFile(slug: "x", releaseDates: rows, lastYear: 1995)
+    #expect(file.games.map(\.usReleaseDate) == [ReleaseDate("1990-01-01")])
+  }
+
+  @Test func attachesPopularity() throws {
+    let rows = try JSONDecoder().decode([IGDBReleaseDate].self, from: Data(Self.response.utf8))
+    let file = PlatformFileBuilder.makePlatformFile(
+      slug: "nes",
+      releaseDates: rows,
+      popularity: [1068: 66]
+    )
+    #expect(file.games.map(\.popularity) == [nil, 66, nil])
+  }
+
   @Test func outputIsByteStableWhateverTheRowOrder() throws {
     let rows = try JSONDecoder().decode([IGDBReleaseDate].self, from: Data(Self.response.utf8))
     let encoder = CatalogCoding.makeEncoder()
@@ -105,6 +145,10 @@ struct PlatformFileBuilderTests {
       PlatformReleaseQuery.filter(platformID: 18)
         == "platform = 18 & release_region = (2,8) & game.game_type = (0,2,4,8,9,10,11)"
         + " & game.version_parent = null"
+    )
+    #expect(
+      PlatformReleaseQuery.filter(platformID: 52, regionFilter: false)
+        == "platform = 52 & game.game_type = (0,2,4,8,9,10,11) & game.version_parent = null"
     )
     #expect(
       PlatformReleaseQuery.fields
