@@ -9,10 +9,7 @@ struct UserStoreTests {
   let context: ModelContext
 
   init() throws {
-    container = try ModelContainer(
-      for: Schema(versionedSchema: UserSchemaV1.self),
-      migrationPlan: UserMigrationPlan.self,
-      configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+    container = try UserStore.makeInMemoryContainer()
     context = ModelContext(container)
   }
 

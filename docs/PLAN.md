@@ -109,7 +109,7 @@ Tick each box in the PR that completes it. Start a fresh Claude session per PR.
 - [x] 7. *catalog* tiered workflow + Pages (see Workflow security)
 - [x] 8. *app* `Ranking` pure logic (fractional positions, binary insertion), with tests
 - [x] 9. *app* user-store models V1 + migration plan (one `PlayRecord` per game, status stored as a string)
-- [ ] 10. *app* catalog-store models + two-store container + iCloud capability (real bundle ID needed: currently `devplaceholder…`)
+- [x] 10. *app* catalog-store models + two-store container + iCloud capability (with Background Modes → Remote notifications, which CloudKit requires)
 - [ ] 11. *app* dedupe after sync (by gameKey)
 - [ ] 12. *app* catalog download + importer
 - [ ] 13. *app* bundled index + global search
