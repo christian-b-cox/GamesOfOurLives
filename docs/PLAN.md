@@ -109,7 +109,7 @@ Tick each box in the PR that completes it. Start a fresh Claude session per PR.
 - [x] 7. *catalog* tiered workflow + Pages (see Workflow security)
 - [x] 8. *app* `Ranking` pure logic (fractional positions, binary insertion), with tests
 - [x] 9. *app* user-store models V1 + migration plan (one `PlayRecord` per game, status stored as a string)
-- [x] 10. *app* catalog-store models + two-store container + iCloud capability
+- [x] 10. *app* catalog-store models + two-store container + iCloud capability (with Background Modes → Remote notifications, which CloudKit requires)
 - [ ] 11. *app* dedupe after sync (by gameKey)
 - [ ] 12. *app* catalog download + importer
 - [ ] 13. *app* bundled index + global search
@@ -126,7 +126,7 @@ Tick each box in the PR that completes it. Start a fresh Claude session per PR.
 - [ ] 24. *app* Siri: "add a game to <status>" (App Intents)
 - [ ] 25. *app* head-to-head (opt-in)
 - [ ] 26. *app* backup export/import
-- [ ] 27. *app* Settings + catalog refresh UI; consider Background Modes → Remote notifications, so CloudKit changes arrive while the app is in the background (left out in item 10: sync then waits for launch or foreground)
+- [ ] 27. *app* Settings + catalog refresh UI
 - [ ] 28. *(optional, skippable)* Cloudflare Worker `GET /search`: holds the IGDB secret, caches the token in KV, trims results and caches them at the edge, rate-limited; App Attest later. Adds a "Search IGDB" button to the manual-add form when it's configured.
 - [ ] 29. *(optional, needs 28)* PC (Windows) through live search. PC is ~190k US release rows, too big for the catalog; it's searched via item 28's Worker, and its games added like custom ones.
 
