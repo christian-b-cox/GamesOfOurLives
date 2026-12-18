@@ -62,7 +62,7 @@ Why one repo: the builder and the app share `CatalogFiles`, so the JSON contract
    - `CustomGame { id, title, platformSlug (e.g. "arcade"), year?, notes }` → also gets a PlayRecord.
    - `GameList { id, name, iconName, colorName, cap?, scopePlatforms, scopeGenres, sortOrder, usesHeadToHead, entries }`. The icon is an SF Symbol name and the color a name from a fixed palette, both chosen from stock sets. `sortOrder` is the user's order of lists.
    - `ListEntry { gameKey, position: Double (fractional indexing, so a move writes one row and CloudKit merges cleanly), addedAt, list` + the same denormalized snapshot `}`. Lists hold *games* (gameKey), not game+platform, so RE4 on GCN and PS4 is one entry. A game doesn't need to be in the Library to go on a list. Entries sort by `Ranking.SortKey` (position, then `gameKey`), so two that were put in the same place on different devices have the same order everywhere. In a `SortDescriptor`, give `gameKey` the `.lexical` comparator; the default is localized, so it could differ between devices.
-   - `PlatformState { slug, isFavorite, favoriteOrder, lastReviewedGameKey?, lastOpenedAt }`. It's created lazily when a platform is first opened or favorited, and drives the Favorites/In Progress sections and Continue.
+   - `PlatformState { slug, isFavorite, favoriteOrder, lastReviewedGameKey?, lastOpenedAt? }`. It's created lazily when a platform is first opened or favorited, and drives the Favorites/In Progress sections and Continue.
    - A dedupe pass after sync imports (same gameKey → keep the latest `updatedAt`).
 - `gameKey` = `"igdb:<id>"` or `"custom:<uuid>"`.
 
@@ -108,7 +108,7 @@ Tick each box in the PR that completes it. Start a fresh Claude session per PR.
 - [x] 6. *catalog* `platforms.yml` + all platforms + index and search index + popularity
 - [x] 7. *catalog* tiered workflow + Pages (see Workflow security)
 - [x] 8. *app* `Ranking` pure logic (fractional positions, binary insertion), with tests
-- [ ] 9. *app* user-store models V1 + migration plan (one `PlayRecord` per game, status stored as a string)
+- [x] 9. *app* user-store models V1 + migration plan (one `PlayRecord` per game, status stored as a string)
 - [ ] 10. *app* catalog-store models + two-store container + iCloud capability (real bundle ID needed: currently `devplaceholder…`)
 - [ ] 11. *app* dedupe after sync (by gameKey)
 - [ ] 12. *app* catalog download + importer
