@@ -7,14 +7,18 @@ import SwiftUI
   let userContainer: ModelContainer
   let catalogContainer: ModelContainer
   let catalogService: CatalogService
+  let gameSearch: GameSearch
 
   init() {
     do {
       userContainer = try UserStore.makeContainer(
         cloudKitContainerID: "iCloud.io.github.christian-b-cox.GamesOfOurLives")
       catalogContainer = try CatalogStore.makeContainer(directory: .cachesDirectory)
+      gameSearch = GameSearch(directory: .cachesDirectory, bundledFiles: Bundle.main.resourceURL)
       catalogService = CatalogService(
         container: catalogContainer,
+        search: gameSearch,
+        bundledFiles: Bundle.main.resourceURL,
         baseURL: URL(string: "https://christian-b-cox.github.io/GamesOfOurLives/v1/")!)
     } catch {
       // Crashing leaves a user store that won't open untouched. Deleting it would lose the data.

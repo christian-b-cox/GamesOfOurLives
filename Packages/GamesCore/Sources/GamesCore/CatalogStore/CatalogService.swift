@@ -1,10 +1,11 @@
 import Foundation
 import SwiftData
 
-/// Keeps the catalog store up to date with the published catalog files.
+/// Keeps the catalog store and the search index up to date with the published catalog files.
 ///
-/// Views read the store, never this, so whatever was imported before still shows when a check or
-/// download fails. A failure is thrown and changes nothing, and the next call tries again.
+/// Views read the store and `GameSearch`, never this, so whatever was imported before still shows
+/// when a check or download fails. A failure is thrown and changes nothing, and the next call tries
+/// again.
 public actor CatalogService {
   /// Sends a request. Tests replace it with canned responses.
   public typealias Fetch = @Sendable (URLRequest) async throws -> (Data, URLResponse)
@@ -16,17 +17,24 @@ public actor CatalogService {
   private let fetch: Fetch
   private let now: @Sendable () -> Date
   private let importer: CatalogImporter
+  private let search: GameSearch
+  private let bundledIndex: SavedCatalogFile?
   private var indexCheck: Task<Void, any Error>?
   private var platformUpdates: [String: Task<Void, any Error>] = [:]
 
-  /// `baseURL` is the folder that holds `index.json`.
+  /// `baseURL` is the folder that holds `index.json`, and `bundledFiles` the one in the app that
+  /// holds the copy made when the app was built.
   public init(
     container: ModelContainer,
+    search: GameSearch,
+    bundledFiles: URL?,
     baseURL: URL,
     fetch: @escaping Fetch = CatalogService.urlSessionFetch(),
     now: @escaping @Sendable () -> Date = { .now }
   ) {
     importer = CatalogImporter(container: container)
+    self.search = search
+    bundledIndex = bundledFiles.map { SavedCatalogFile(name: "index", directory: $0) }
     self.baseURL = baseURL
     self.fetch = fetch
     self.now = now
@@ -41,8 +49,9 @@ public actor CatalogService {
     return { try await session.data(for: $0) }
   }
 
-  /// Checks for a newer index, unless one was checked for within the last hour. `force` checks
-  /// regardless, for pull-to-refresh. It downloads no games: see `updatePlatform`.
+  /// Checks for a newer index and search index, unless they were checked for within the last hour.
+  /// `force` checks regardless, for pull-to-refresh. It downloads no platform's games: see
+  /// `updatePlatform`.
   public func refreshIndex(force: Bool = false) async throws {
     if !force, try await wasIndexCheckedRecently() { return }
     // A second caller waits for the check in progress. The task isn't a child of either caller's,
@@ -71,11 +80,22 @@ public actor CatalogService {
   }
 
   private func checkIndex() async throws {
+    if try await importer.indexState() == nil, let data = bundledIndex?.data {
+      // The store is new, or the system deleted it. This shows the platforms at once, even offline.
+      // A failure doesn't matter, since the download below replaces it. `distantPast`, because the
+      // server hasn't been asked yet.
+      try? await importer.importIndex(data, etag: bundledIndex?.etag, at: .distantPast)
+    }
     let etag = try await importer.indexState()?.etag
     if let (data, etag) = try await get("index.json", etag: etag) {
       try await importer.importIndex(data, etag: etag, at: now())
     } else {
       try await importer.indexWasUnchanged(at: now())
+    }
+    // Last, so that a failure here doesn't keep the platforms from updating. The next check, in an
+    // hour, tries again.
+    if let (data, etag) = try await get("search-index.json", etag: await search.etag()) {
+      try await search.replaceIndex(with: data, etag: etag)
     }
   }
 

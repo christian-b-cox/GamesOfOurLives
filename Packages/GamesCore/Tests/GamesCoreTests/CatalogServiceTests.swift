@@ -12,6 +12,7 @@ private actor FakeServer {
   var status: Int?
   var isOffline = false
   private(set) var requests: [String] = []
+  private(set) var searchRequests = 0
 
   func serve(_ path: String, _ data: Data, etag: String) { files[path] = (data, etag) }
   func setOffline(_ value: Bool) { isOffline = value }
@@ -19,7 +20,8 @@ private actor FakeServer {
 
   func respond(to request: URLRequest) throws -> (Data, URLResponse) {
     let path = String(request.url!.path().dropFirst("/v1/".count))
-    requests.append(path)
+    // The search index is requested with every index check, and has its own tests.
+    if path == "search-index.json" { searchRequests += 1 } else { requests.append(path) }
     if isOffline { throw URLError(.notConnectedToInternet) }
     let file = files[path]
     var code = status ?? (file == nil ? 404 : 200)
@@ -44,10 +46,17 @@ struct CatalogServiceTests {
   private let clock = Clock()
   private let service: CatalogService
 
-  init() throws {
+  private let search: GameSearch
+  private let folder: TestFolder
+
+  init() async throws {
     container = try CatalogStore.makeInMemoryContainer()
+    folder = try TestFolder()
+    search = GameSearch(directory: folder.caches, bundledFiles: folder.bundle)
+    await server.serve("search-index.json", try searchIndex(["Served"]), etag: "s1")
     service = CatalogService(
-      container: container, baseURL: URL(string: "https://example.com/v1/")!,
+      container: container, search: search, bundledFiles: folder.bundle,
+      baseURL: URL(string: "https://example.com/v1/")!,
       fetch: { [server] in try await server.respond(to: $0) }, now: { [clock] in clock.now })
   }
 
@@ -246,5 +255,47 @@ struct CatalogServiceTests {
     await #expect(throws: CatalogError.unknownPlatform("nes")) {
       try await service.updatePlatform("nes")
     }
+  }
+
+  @Test func offlineFirstLaunchShowsTheBundledPlatforms() async throws {
+    let platform = PlatformEntry(
+      igdbID: 1, slug: "nes", name: "NES", manufacturer: "", generation: nil, refresh: .daily,
+      file: nil)
+    let index = try CatalogCoding.makeEncoder().encode(CatalogIndex(platforms: [platform]))
+    try folder.bundle(index, name: "index", etag: "1\n")
+    await server.setOffline(true)
+    await #expect(throws: URLError.self) { try await service.refreshIndex() }
+    #expect(try platforms().map(\.slug) == ["nes"])
+    // Not throttled, and the bundled ETag is sent, so the unchanged index isn't downloaded again.
+    await server.setOffline(false)
+    await server.serve("index.json", Data("not read, since the ETag matches".utf8), etag: "1")
+    try await service.refreshIndex()
+    #expect(await server.requests == ["index.json", "index.json"])
+    #expect(try platforms().map(\.slug) == ["nes"])
+  }
+
+  @Test func unreadableBundledIndexIsIgnored() async throws {
+    try folder.bundle(Data("<html>".utf8), name: "index", etag: "1")
+    try await publish(file([:]), etag: "2")
+    try await service.refreshIndex()
+    #expect(try platforms().map(\.slug) == ["nes"])
+  }
+
+  @Test func downloadedSearchIndexReplacesTheBundledOne() async throws {
+    try folder.bundle(try searchIndex(["Bundled"]), name: "search-index", etag: "s0")
+    try await publish(file([:]), etag: "1")
+    #expect(try await search.games(matching: "bundled").count == 1)
+    try await service.refreshIndex()
+    #expect(try await search.games(matching: "bundled").isEmpty)
+    #expect(try await search.games(matching: "served").count == 1)
+    #expect(await search.etag() == "s1")
+  }
+
+  @Test func failedSearchIndexStillUpdatesPlatforms() async throws {
+    try await publish(file([:]), etag: "1")
+    await server.serve("search-index.json", Data("<html>".utf8), etag: "s2")
+    await #expect(throws: DecodingError.self) { try await service.refreshIndex() }
+    #expect(try platforms().count == 1)
+    #expect(await search.etag() == nil)
   }
 }
