@@ -22,18 +22,6 @@ struct CatalogStoreTests {
 
   // MARK: Models
 
-  @Test func insertingAGameAgainUpdatesIt() throws {
-    context.insert(CatalogGame(game(1, "Old Title"), platformSlug: "nes"))
-    try context.save()
-    context.insert(CatalogGame(game(1, "New Title"), platformSlug: "nes"))
-    context.insert(CatalogGame(game(1, "Other Platform"), platformSlug: "snes"))
-    try context.save()
-
-    let games = try ModelContext(container).fetch(
-      FetchDescriptor<CatalogGame>(sortBy: [SortDescriptor(\.platformSlug)]))
-    #expect(games.map(\.title) == ["New Title", "Other Platform"])
-  }
-
   @Test func insertingAPlatformAgainUpdatesIt() throws {
     let file = PlatformFileInfo(gameCount: 895, contentHash: "abc", updatedAt: .now)
     let entry = PlatformEntry(

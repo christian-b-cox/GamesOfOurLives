@@ -14,10 +14,10 @@ import SwiftData
 /// that won't open would keep the user store from opening too.
 public nonisolated enum CatalogStore {
   /// Bump on any change to the catalog models.
-  public static let version = 1
+  public static let version = 2
 
   public static var models: [any PersistentModel.Type] {
-    [CatalogPlatform.self, CatalogGame.self]
+    [CatalogIndexState.self, CatalogPlatform.self, CatalogGame.self]
   }
 
   /// Opens the store in `directory`, normally Caches, where the system may delete it to free space.

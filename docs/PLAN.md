@@ -54,7 +54,7 @@ Why one repo: the builder and the app share `CatalogFiles`, so the JSON contract
 - App target: SwiftUI views only, using `@Observable` view models where needed and `@Query` for lists.
 
 ### Persistence: one `ModelContainer`, two configurations
-1. **Catalog store** (`cloudKitDatabase: .none`, rebuildable cache): `CatalogPlatform` (from index.json, plus etag/downloadedAt) and `CatalogGame { igdbID, title, platformSlug, usReleaseDate?, genres, coverImageID?, isUpcoming }`. The app bundles only `index.json` + `search-index.json`. A `@ModelActor` importer loads each platform on first open and merges updates.
+1. **Catalog store** (`cloudKitDatabase: .none`, rebuildable cache): `CatalogPlatform` (from index.json, plus importedHash/importedAt), `CatalogIndexState` (the index's ETag and when it was last checked) and `CatalogGame { igdbID, title, platformSlug, usReleaseDate?, genres, coverImageID?, isUpcoming }`. The app bundles only `index.json` + `search-index.json`. `CatalogImporter` loads each platform on first open and merges updates, each in one save; games no longer in a file are deleted, since user records have their own snapshot. It's a plain actor, because a `@ModelActor` ran on the main thread. `CatalogGame` has no `#Unique`, which made saving Switch's 20,000 games take 14 seconds instead of 1; the importer keeps rows unique.
 2. **User store** (`cloudKitDatabase: .private(...)`): CloudKit rules apply (no `.unique`; every property defaulted or optional; relationships optional with inverses).
    - `PlayRecord { id, gameKey, status, platformSlug?, updatedAt` + **denormalized snapshot**: `title, year, genres, coverImageID }`. **One record per game**, since a status belongs to the game: a game reviewed on one platform is reviewed everywhere. A record existing = the game is reviewed.
      - `status` is stored as a **string** (`notPlayed`, `wishlist`, `backlog`, `playing`, `played`, `paused`, `quit`, `beaten`) and read through an enum with a fallback, so an older app build that syncs a status added later shows it as an unknown status and leaves it unchanged, instead of failing to decode.
@@ -72,7 +72,7 @@ Why one repo: the builder and the app share `CatalogFiles`, so the JSON contract
 
 ### Services (in GamesCore)
 - Catalog JSON is decoded with the shared `CatalogFiles` types (the same ones the builder encodes with).
-- `CatalogService` (actor): fetch `index.json` and `search-index.json` with ETag on launch (throttled) and by pull-to-refresh; download a platform's file on first open; re-check opened platforms at their tier's cadence (daily: on launch, throttled; monthly: when the last check is over a month old), and on pull-to-refresh; hand files to the importer. Pages' ETags come from a file's modified time and size, so a deploy can change them for files whose bytes didn't change: re-download a platform only when its `contentHash` in `index.json` differs.
+- `CatalogService` (actor): fetch `index.json` (and, from item 13, `search-index.json`) with ETag on launch (at most hourly) and by pull-to-refresh; when a platform is opened or pulled to refresh, download its file if it has changed; hand files to the importer. Comparing hashes needs no request, so the app doesn't use the refresh tiers. Pages' ETags come from a file's modified time and size, so a deploy can change them for files whose bytes didn't change: download a platform only when its `contentHash` in `index.json` differs from the hash of the file last imported.
 - `GameSearch`: global search over `search-index.json` (in memory), used by list "Add games", "Find a game" and the Siri intent.
 - **Siri** (App Intents): "Hey Siri, add a game to Wishlist in GamesOfOurLives" → "Which game?" → "Cuphead" → "Added Cuphead to Wishlist". A spoken phrase can include values the app declares (the statuses) but not free text such as a title, so the title is a follow-up question. It's matched against the bundled search index, so it works offline; with several matches, Siri asks you to pick. Check in that PR whether iOS 27's Siri can take the title in one sentence.
 - `BackupService`: Codable export of the whole user store → `.fileExporter` (Files/iCloud Drive); import with merge. Optional automatic weekly backup file.
@@ -115,7 +115,7 @@ Tick each box in the PR that completes it. Start a fresh Claude session per PR.
 - [x] 9. *app* user-store models V1 + migration plan (one `PlayRecord` per game, status stored as a string)
 - [x] 10. *app* catalog-store models + two-store container + iCloud capability (with Background Modes → Remote notifications, which CloudKit requires)
 - [x] 11. *app* stable `id`s on `PlayRecord`, `ListEntry` and `PlatformState`, for a later dedupe (item 30)
-- [ ] 12. *app* catalog download + importer
+- [x] 12. *app* catalog download + importer
 - [ ] 13. *app* bundled index + global search
 - [ ] 14. *app* TabView shell + Platforms tab (sections, favorites)
 - [ ] 15. *app* Continue card + `PlatformState` tracking
