@@ -49,6 +49,22 @@
         "compile-sources",
         "frameworks",
         "resources",
+        {
+          "kind": "script",
+          "name": "Bundle catalog",
+          "input-paths": [
+            "$(SRCROOT)/Scripts/bundle-catalog.sh",
+          ],
+          "output-paths": [
+            "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/index.json",
+            "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/index.etag",
+            "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/search-index.json",
+            "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/search-index.etag",
+          ],
+          "run-on-every-build": true,
+          "shell": "/bin/sh",
+          "script": "exec \"$SRCROOT/Scripts/bundle-catalog.sh\"\n",
+        },
       ],
       "package-product-members": [
         {
