@@ -56,14 +56,18 @@ Why one repo: the builder and the app share `CatalogFiles`, so the JSON contract
 ### Persistence: one `ModelContainer`, two configurations
 1. **Catalog store** (`cloudKitDatabase: .none`, rebuildable cache): `CatalogPlatform` (from index.json, plus etag/downloadedAt) and `CatalogGame { igdbID, title, platformSlug, usReleaseDate?, genres, coverImageID?, isUpcoming }`. The app bundles only `index.json` + `search-index.json`. A `@ModelActor` importer loads each platform on first open and merges updates.
 2. **User store** (`cloudKitDatabase: .private(...)`): CloudKit rules apply (no `.unique`; every property defaulted or optional; relationships optional with inverses).
-   - `PlayRecord { gameKey, status, platformSlug?, updatedAt` + **denormalized snapshot**: `title, year, genres, coverImageID }`. **One record per game**, since a status belongs to the game: a game reviewed on one platform is reviewed everywhere. A record existing = the game is reviewed.
+   - `PlayRecord { id, gameKey, status, platformSlug?, updatedAt` + **denormalized snapshot**: `title, year, genres, coverImageID }`. **One record per game**, since a status belongs to the game: a game reviewed on one platform is reviewed everywhere. A record existing = the game is reviewed.
      - `status` is stored as a **string** (`notPlayed`, `wishlist`, `backlog`, `playing`, `played`, `paused`, `quit`, `beaten`) and read through an enum with a fallback, so an older app build that syncs a status added later shows it as an unknown status and leaves it unchanged, instead of failing to decode.
      - `platformSlug`: required for Backlog (the platform you own it on), optional for Wishlist (so Siri never has to ask), and filled in from the platform being reviewed for Playing, Played, Paused, Quit and Beaten (editable). That keeps the Library's platform filter working. The snapshot lets the Library and Lists query the user store alone (no cross-store joins) and works for custom games.
    - `CustomGame { id, title, platformSlug (e.g. "arcade"), year?, notes }` → also gets a PlayRecord.
    - `GameList { id, name, iconName, colorName, cap?, scopePlatforms, scopeGenres, sortOrder, usesHeadToHead, entries }`. The icon is an SF Symbol name and the color a name from a fixed palette, both chosen from stock sets. `sortOrder` is the user's order of lists.
-   - `ListEntry { gameKey, position: Double (fractional indexing, so a move writes one row and CloudKit merges cleanly), addedAt, list` + the same denormalized snapshot `}`. Lists hold *games* (gameKey), not game+platform, so RE4 on GCN and PS4 is one entry. A game doesn't need to be in the Library to go on a list. Entries sort by `Ranking.SortKey` (position, then `gameKey`), so two that were put in the same place on different devices have the same order everywhere. In a `SortDescriptor`, give `gameKey` the `.lexical` comparator; the default is localized, so it could differ between devices.
-   - `PlatformState { slug, isFavorite, favoriteOrder, lastReviewedGameKey?, lastOpenedAt? }`. It's created lazily when a platform is first opened or favorited, and drives the Favorites/In Progress sections and Continue.
-   - A dedupe pass after sync imports (same gameKey → keep the latest `updatedAt`).
+   - `ListEntry { id, gameKey, position: Double (fractional indexing, so a move writes one row and CloudKit merges cleanly), addedAt, list` + the same denormalized snapshot `}`. Lists hold *games* (gameKey), not game+platform, so RE4 on GCN and PS4 is one entry. A game doesn't need to be in the Library to go on a list. Entries sort by `Ranking.SortKey` (position, then `gameKey`), so two that were put in the same place on different devices have the same order everywhere. In a `SortDescriptor`, give `gameKey` the `.lexical` comparator; the default is localized, so it could differ between devices.
+   - `PlatformState { id, slug, isFavorite, favoriteOrder, lastReviewedGameKey?, lastOpenedAt? }`. It's created lazily when a platform is first opened or favorited, and drives the Favorites/In Progress sections and Continue.
+   - **Duplicates** (item 30, deferred): two devices, or a reinstalled app whose iCloud download hasn't finished, can each create a record for the same thing. CloudKit can't prevent that, and the copies never go away by themselves, but nothing is lost, and a dedupe added later cleans up old ones too. Its design:
+     - Copies are `PlayRecord`s with the same `gameKey`, `ListEntry`s with the same list and `gameKey` (skip entries with no list: the list may not have arrived yet), and `PlatformState`s with the same `slug`.
+     - Keep the copy with the **lowest `id`**, copy the latest values into it, then delete the others, all in one save. Don't keep "the latest" copy itself: if one is edited while another device dedupes, each device could delete the one the other kept. The lowest `id` is never deleted anywhere.
+     - Latest values: `PlayRecord` by `updatedAt`, `ListEntry` by `addedAt`, `PlatformState` by `lastOpenedAt` (and a favorite on any copy stays one). On a tie, the lowest `id`'s.
+     - Run it each time a CloudKit import ends (`NSPersistentCloudKitContainer.eventChangedNotification`). That isn't documented for SwiftData, so check it on a device; the fallback is SwiftData's `HistoryObserver`, which also fires for the app's own saves.
 - `gameKey` = `"igdb:<id>"` or `"custom:<uuid>"`.
 
 ### Services (in GamesCore)
@@ -110,7 +114,7 @@ Tick each box in the PR that completes it. Start a fresh Claude session per PR.
 - [x] 8. *app* `Ranking` pure logic (fractional positions, binary insertion), with tests
 - [x] 9. *app* user-store models V1 + migration plan (one `PlayRecord` per game, status stored as a string)
 - [x] 10. *app* catalog-store models + two-store container + iCloud capability (with Background Modes → Remote notifications, which CloudKit requires)
-- [ ] 11. *app* dedupe after sync (by gameKey)
+- [x] 11. *app* stable `id`s on `PlayRecord`, `ListEntry` and `PlatformState`, for a later dedupe (item 30)
 - [ ] 12. *app* catalog download + importer
 - [ ] 13. *app* bundled index + global search
 - [ ] 14. *app* TabView shell + Platforms tab (sections, favorites)
@@ -129,9 +133,10 @@ Tick each box in the PR that completes it. Start a fresh Claude session per PR.
 - [ ] 27. *app* Settings + catalog refresh UI
 - [ ] 28. *(optional, skippable)* Cloudflare Worker `GET /search`: holds the IGDB secret, caches the token in KV, trims results and caches them at the edge, rate-limited; App Attest later. Adds a "Search IGDB" button to the manual-add form when it's configured.
 - [ ] 29. *(optional, needs 28)* PC (Windows) through live search. PC is ~190k US release rows, too big for the catalog; it's searched via item 28's Worker, and its games added like custom ones.
+- [ ] 30. *app* **(required before any TestFlight or App Store release, or using a second device)** dedupe after sync (see Duplicates under Persistence), with a real two-device sync check
 
 ## Verification
-- **Unit tests (Swift Testing):** fractional positions and renormalize, binary-insertion comparison counts, catalog JSON decoding, status string fallback, backup round-trip (export → wipe → import → equal), dedupe.
+- **Unit tests (Swift Testing):** fractional positions and renormalize, binary-insertion comparison counts, catalog JSON decoding, status string fallback, backup round-trip (export → wipe → import → equal), dedupe (item 30).
 - **Catalog:** run the builder locally, then sanity-check counts against known figures (e.g. NES: 895 games with `lastYear` 1995 (71 undated)) and spot-check that a recent PS5 release appears. Trigger the workflow manually with `platforms: all`, then let a scheduled run happen and confirm only the `daily` tier files changed.
 - **App:** run in the simulator; review a platform, kill the app, relaunch and Continue; review a status (e.g. Backlog) and a list; build a list, reorder, apply the cap.
 - **Sync:** two simulators/devices on the same Apple ID → change on one, see it on the other; check the CloudKit Console schema before deploying to Production.

@@ -132,6 +132,30 @@ struct UserStoreTests {
     #expect(GameList(name: "A", sortOrder: 1).id != GameList(name: "B", sortOrder: 2).id)
   }
 
+  /// A dedupe will rely on copies of the same thing having different, permanent `id`s.
+  @Test func copiesOfTheSameThingKeepDistinctIDs() throws {
+    let snapshot = GameSnapshot(title: "Pong")
+    let records = (0..<2).map { _ in
+      PlayRecord(gameKey: .igdb(1), status: .played, snapshot: snapshot)
+    }
+    let entries = (0..<2).map { _ in
+      ListEntry(gameKey: .igdb(1), position: 1, snapshot: snapshot)
+    }
+    let states = (0..<2).map { _ in PlatformState(slug: "nes") }
+    for record in records { context.insert(record) }
+    for entry in entries { context.insert(entry) }
+    for state in states { context.insert(state) }
+    try context.save()
+
+    let saved = ModelContext(container)
+    let recordIDs = Set(try saved.fetch(FetchDescriptor<PlayRecord>()).map(\.id))
+    let entryIDs = Set(try saved.fetch(FetchDescriptor<ListEntry>()).map(\.id))
+    let stateIDs = Set(try saved.fetch(FetchDescriptor<PlatformState>()).map(\.id))
+    #expect(recordIDs.count == 2 && recordIDs == Set(records.map(\.id)))
+    #expect(entryIDs.count == 2 && entryIDs == Set(entries.map(\.id)))
+    #expect(stateIDs.count == 2 && stateIDs == Set(states.map(\.id)))
+  }
+
   @Test func platformStateStartsUnopened() throws {
     context.insert(PlatformState(slug: "nes"))
     try context.save()
