@@ -18,13 +18,26 @@ import SwiftData
   /// The published games file's count and hash, or nil while the file hasn't been built.
   public var gameCount: Int?
   public var contentHash: String?
-  /// The downloaded file's ETag, for a conditional request. Nil until the first download.
-  public var etag: String?
-  /// When the games file was last downloaded and imported.
-  public var downloadedAt: Date?
+  /// The hash of the games file that was last imported, or nil before the first import. The file is
+  /// downloaded again only when this differs from `contentHash`.
+  public var importedHash: String?
+  /// When the games file was last imported.
+  public var importedAt: Date?
 
   public init(_ entry: PlatformEntry) {
     slug = entry.slug
+    igdbID = entry.igdbID
+    name = entry.name
+    manufacturer = entry.manufacturer
+    generation = entry.generation
+    refresh = entry.refresh
+    gameCount = entry.file?.gameCount
+    contentHash = entry.file?.contentHash
+  }
+
+  /// Copies a newer index's values, and keeps what's known about the imported file. Inserting a new
+  /// `CatalogPlatform` with the same slug would reset that to nil.
+  func update(from entry: PlatformEntry) {
     igdbID = entry.igdbID
     name = entry.name
     manufacturer = entry.manufacturer

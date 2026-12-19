@@ -3,10 +3,10 @@ import SwiftData
 
 /// One game as released on one platform, from that platform's games file.
 ///
-/// A game released on several platforms has a row for each, as in the files. Rows are unique by
-/// game and platform, so inserting one that already exists updates it.
+/// A game released on several platforms has a row for each, as in the files. `CatalogImporter`, the
+/// only writer, keeps rows unique by game and platform. `#Unique` would make saving a large file
+/// very slow: 14 seconds instead of 1 for Switch's 20,000 games, measured on a Mac.
 @Model public final nonisolated class CatalogGame {
-  #Unique<CatalogGame>([\.igdbID, \.platformSlug])
   #Index<CatalogGame>([\.platformSlug])
 
   public var igdbID: Int
@@ -25,6 +25,21 @@ import SwiftData
     self.platformSlug = platformSlug
     title = entry.title
     usReleaseDateText = entry.usReleaseDate?.description
+    genres = entry.genres
+    coverImageID = entry.coverImageID
+    popularity = entry.popularity
+  }
+
+  /// Copies a newer file's values. It leaves the row alone when they're all equal, so a save writes
+  /// only the games that changed.
+  func update(from entry: GameEntry) {
+    let dateText = entry.usReleaseDate?.description
+    guard
+      title != entry.title || usReleaseDateText != dateText || genres != entry.genres
+        || coverImageID != entry.coverImageID || popularity != entry.popularity
+    else { return }
+    title = entry.title
+    usReleaseDateText = dateText
     genres = entry.genres
     coverImageID = entry.coverImageID
     popularity = entry.popularity
