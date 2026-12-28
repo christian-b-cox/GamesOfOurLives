@@ -125,10 +125,12 @@ Tick each box in the PR that completes it. Start a fresh Claude session per PR.
 - [x] 12. *app* catalog download + importer
 - [x] 13. *app* bundled index + global search
 - [x] 14. *app* TabView shell + Platforms tab (sections, favorites) + platform search
+- [ ] 14a. *app* UI test target (XCTest, since Swift Testing has no UI tests) with one flow: star platforms, reorder them, relaunch, and check the order was kept. Runs in `app-ci.yml`
 - [ ] 15. *app* Continue card + `PlatformState` tracking + In Progress section
 - [ ] 16. *app* platform review: list mode + progress rings + games in the Search tab
 - [ ] 17. *app* Review card mode (statuses advance, list chips toggle; 1-up, 4-up and 8-up; any set of games)
 - [ ] 18. *app* Arcade search + prompts
+- [ ] 18a. *app* snapshot tests of game rows, review cards and favorite cards, each in dark, light and an accessibility text size. It waits until here so the main screens have settled. Likely uses Point-Free's `swift-snapshot-testing`; record on one fixed simulator and iOS version, the same as CI's
 - [ ] 19. *app* manual/custom add, including "Other platform" with a typed name for consoles not in the catalog
 - [ ] 20. *app* Library + filters
 - [ ] 21. *app* Lists tab: Statuses + My Lists sections; create/edit/delete lists with icon and color; lists in the Search tab
@@ -141,8 +143,6 @@ Tick each box in the PR that completes it. Start a fresh Claude session per PR.
 - [ ] 28. *(optional, skippable)* Cloudflare Worker `GET /search`: holds the IGDB secret, caches the token in KV, trims results and caches them at the edge, rate-limited; App Attest later. Adds a "Search IGDB" button to the manual-add form when it's configured.
 - [ ] 29. *(optional, needs 28)* PC (Windows) through live search. PC is ~190k US release rows, too big for the catalog; it's searched via item 28's Worker, and its games added like custom ones.
 - [ ] 30. *app* **(required before any TestFlight or App Store release, or using a second device)** dedupe after sync (see Duplicates under Persistence), with a real two-device sync check
-- [ ] 31. *app* **(next after 14)** UI test target (XCTest, since Swift Testing has no UI tests) with one flow: star platforms, reorder them, relaunch, and check the order was kept. Runs in `app-ci.yml`
-- [ ] 32. *app* **(after 17 or 18, once the main screens settle)** snapshot tests of game rows, review cards and favorite cards, each in dark, light and an accessibility text size. Likely uses Point-Free's `swift-snapshot-testing`; record on one fixed simulator and iOS version, the same as CI's
 
 ## Verification
 - **Unit tests (Swift Testing):** fractional positions and renormalize, binary-insertion comparison counts, catalog JSON decoding, status string fallback, backup round-trip (export → wipe → import → equal), dedupe (item 30).
