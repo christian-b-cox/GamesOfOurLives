@@ -6,6 +6,7 @@ import SwiftUI
 @main struct GamesOfOurLivesApp: App {
   let userContainer: ModelContainer
   let catalogContainer: ModelContainer
+  let platforms: PlatformsObserver
   let catalogService: CatalogService
   let gameSearch: GameSearch
 
@@ -14,6 +15,8 @@ import SwiftUI
       userContainer = try UserStore.makeContainer(
         cloudKitContainerID: "iCloud.io.github.christian-b-cox.GamesOfOurLives")
       catalogContainer = try CatalogStore.makeContainer(directory: .cachesDirectory)
+      // One observer, shared by every screen that lists platforms.
+      platforms = try PlatformsObserver(modelContainer: catalogContainer)
       gameSearch = GameSearch(directory: .cachesDirectory, bundledFiles: Bundle.main.resourceURL)
       catalogService = CatalogService(
         container: catalogContainer,
@@ -30,6 +33,7 @@ import SwiftUI
     WindowGroup {
       ContentView()
         .environment(\.catalogContainer, catalogContainer)
+        .environment(platforms)
         .task {
           do {
             try await catalogService.refreshIndex()
@@ -45,6 +49,10 @@ import SwiftUI
 }
 
 extension EnvironmentValues {
-  /// The catalog store. `.modelContainer` holds the user store, which is the one `@Query` reads.
+  /// The catalog store. `.modelContainer` holds the user store, which is the one `@Query` reads, so
+  /// catalog data is read with a `ResultsObserver` instead.
   @Entry var catalogContainer: ModelContainer?
 }
+
+/// Every platform in the catalog store, in no order, kept up to date.
+typealias PlatformsObserver = ResultsObserver<CatalogPlatform, Never>
