@@ -15,7 +15,7 @@ SwiftUI iPhone app for building ranked game lists (chiefly a Top 100). The full 
 - Format Swift with swift-format (`.swift-format`: 2-space indent, 100-column lines). Enable the pre-commit hook once per clone: `git config core.hooksPath .githooks`.
 - `GamesCore` uses MainActor default isolation; mark pure value/logic types *and each of their extensions* `nonisolated`.
 - `CatalogFiles` is the exception: no MainActor default (plain data shared with the Linux builder and background importers), Foundation only, so it builds on Linux.
-- Persistence: SwiftData with two configurations: a catalog cache (not synced) and the user store (CloudKit private DB). CloudKit model rules: no `.unique`, every property defaulted or optional, optional relationships with inverses.
+- Persistence: SwiftData with two containers: a catalog cache (not synced) and the user store (CloudKit private DB). Views read the user store with `@Query` and the catalog with `ResultsObserver` on `\.catalogContainer`, so no screen switches containers. CloudKit model rules: no `.unique`, every property defaulted or optional, optional relationships with inverses.
 - Monorepo: the app, `Packages/GamesCore`, `Packages/CatalogFiles` (the JSON contract shared by the app and the builder), and `Tools/catalog-builder` (IGDB → JSON). Catalog data is published only to the `gh-pages` branch (served by GitHub Pages), never committed to `main`.
 - IGDB credentials live only in the `igdb` GitHub environment (restricted to `main`). Never put them in code, logs or `run:` interpolation; see "Workflow security" in `docs/PLAN.md`.
 

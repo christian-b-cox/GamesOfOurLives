@@ -53,7 +53,8 @@ Why one repo: the builder and the app share `CatalogFiles`, so the JSON contract
 - `GamesCore` (local SPM package): models, `VersionedSchema` + `SchemaMigrationPlan` from day one (CloudKit schema is additive-only once in production), services, pure logic. **Swift Testing** test target.
 - App target: SwiftUI views only, using `@Observable` view models where needed and `@Query` for lists.
 
-### Persistence: one `ModelContainer`, two configurations
+### Persistence: two `ModelContainer`s
+Each store has its own container: see `CatalogStore` for why. `@Query` reads the user store, the one in the environment. Catalog data is read with iOS 27's `ResultsObserver` on the catalog container, which also updates live and can change its filter and sort (item 16's search and sort menu) and can live outside a view (item 17's review session). Measured in item 14 with 20,000 games: created in 59 ms, the first 50 rows in 4 ms, a filter change in 14 ms; reading every row took 575 ms, so a list should touch only what it shows. A predicate SwiftData can't run (an array's `contains`, a computed property) crashes rather than throws, with `@Query` and plain fetches too, so test each one.
 1. **Catalog store** (`cloudKitDatabase: .none`, rebuildable cache): `CatalogPlatform` (from index.json, plus importedHash/importedAt), `CatalogIndexState` (the index's ETag and when it was last checked) and `CatalogGame { igdbID, title, platformSlug, usReleaseDate?, genres, coverImageID?, isUpcoming }`. The app bundles only `index.json` + `search-index.json`, each with its ETag. A build phase (`Scripts/bundle-catalog.sh`) downloads them at most once a day, so they're never in the source tree; a Release build fails if it has no copy. `CatalogImporter` loads each platform on first open and merges updates, each in one save; games no longer in a file are deleted, since user records have their own snapshot. It's a plain actor, because a `@ModelActor` ran on the main thread. `CatalogGame` has no `#Unique`, which made saving Switch's 20,000 games take 14 seconds instead of 1; the importer keeps rows unique.
 2. **User store** (`cloudKitDatabase: .private(...)`): CloudKit rules apply (no `.unique`; every property defaulted or optional; relationships optional with inverses).
    - `PlayRecord { id, gameKey, status, platformSlug?, updatedAt` + **denormalized snapshot**: `title, year, genres, coverImageID }`. **One record per game**, since a status belongs to the game: a game reviewed on one platform is reviewed everywhere. A record existing = the game is reviewed.
@@ -66,8 +67,9 @@ Why one repo: the builder and the app share `CatalogFiles`, so the JSON contract
    - **Duplicates** (item 30, deferred): two devices, or a reinstalled app whose iCloud download hasn't finished, can each create a record for the same thing. CloudKit can't prevent that, and the copies never go away by themselves, but nothing is lost, and a dedupe added later cleans up old ones too. Its design:
      - Copies are `PlayRecord`s with the same `gameKey`, `ListEntry`s with the same list and `gameKey` (skip entries with no list: the list may not have arrived yet), and `PlatformState`s with the same `slug`.
      - Keep the copy with the **lowest `id`**, copy the latest values into it, then delete the others, all in one save. Don't keep "the latest" copy itself: if one is edited while another device dedupes, each device could delete the one the other kept. The lowest `id` is never deleted anywhere.
-     - Latest values: `PlayRecord` by `updatedAt`, `ListEntry` by `addedAt`, `PlatformState` by `lastOpenedAt` (and a favorite on any copy stays one). On a tie, the lowest `id`'s.
+     - Latest values: `PlayRecord` by `updatedAt`, `ListEntry` by `addedAt`, `PlatformState` by `lastOpenedAt` (but a favorite on any copy stays one, with the `favoriteOrder` of the favorited copy with the lowest `id`). On a tie, the lowest `id`'s.
      - Run it each time a CloudKit import ends (`NSPersistentCloudKitContainer.eventChangedNotification`). That isn't documented for SwiftData, so check it on a device; the fallback is SwiftData's `HistoryObserver`, which also fires for the app's own saves.
+     - Copies still exist between a sync and the merge. `FavoritePlatforms` assumes one state per platform, so make it count each platform once and write changes to every copy; otherwise unfavoriting one copy is undone by the merge.
 - `gameKey` = `"igdb:<id>"` or `"custom:<uuid>"`.
 
 ### Services (in GamesCore)
@@ -78,11 +80,15 @@ Why one repo: the builder and the app share `CatalogFiles`, so the JSON contract
 - `BackupService`: Codable export of the whole user store → `.fileExporter` (Files/iCloud Drive); import with merge. Optional automatic weekly backup file.
 - `Ranking`: pure functions for fractional positions (renormalized only when a gap has no `Double` left in it) and **binary-insertion head-to-head** (about log₂(n) comparisons; resumable state).
 
-## UI (TabView, 4 tabs)
-1. **Platforms** (no onboarding; first launch lands here)
+## UI (TabView, 4 tabs: Library, Lists, Platforms, Search)
+No onboarding: the app opens on Library, whose empty state has buttons for Platforms and Search. Settings is a gear at the top right of Library, Lists and Platforms.
+
+Colors: purple for anything tapped or selected (the accent), hunter green for favorites, and royal blue for progress and completion. Each has a dark-mode variant that's readable on black.
+
+1. **Platforms**
    - Top: a **Continue** card (last platform + next unreviewed game).
-   - Sections: **★ Favorites** (user-ordered, as cards with progress rings) → **In Progress** (started, not favorited, most recent first) → **All Platforms** (grouped by manufacturer, sorted by generation). Search filters all sections.
-   - Star/unstar via context menu or swipe; reorder favorites in edit mode. An empty Favorites section shows a hint.
+   - Sections: **★ Favorites** (user-ordered, as cards with progress rings) → **In Progress** (started, not favorited, most recent first) → **All Platforms** (grouped by manufacturer, the one with the most platforms first; oldest generation first). The Search tab finds platforms.
+   - Star/unstar via context menu or swipe; reorder favorites in edit mode, where the cards become rows (iOS 27's grid reordering doesn't work inside a `List`). An empty Favorites section shows a hint.
    - Platform screen: a searchable list (unreviewed only by default; sort by popularity, title or date) with a status button in each row, plus swipe actions.
    - **Review** card mode: one game at a time with undo, suited to 5-minute sessions. It takes any set of games: a platform's, a status's or a list's.
      - The big buttons are the **statuses**: tapping one saves it and moves to the next game. Not Played is how you move past a game you haven't played. With eight statuses, group them (e.g. Not Played / Played / Beaten up front, the rest one tap away).
@@ -98,7 +104,8 @@ Why one repo: the builder and the app share `CatalogFiles`, so the JSON contract
    - Each status or list opens to all its games, with "Set status…" and "Add to list…" on every row and a **Review** button at the top.
    - List detail: ranked `List` with `.onMove`, delete, "Move to #…", a cap indicator, and an "Add games" sheet with two tabs: **My Library** (filtered by the list's scope) and **All Games** (global search), plus custom add. Entries already on the list are marked.
    - **Head-to-head (opt-in):** a per-list toggle "rank new additions head-to-head", plus a "Rank by head-to-head" action. It can be abandoned and resumed.
-4. **Settings:** catalog status and refresh, downloaded-platform cache size, iCloud sync status, export/import backup, IGDB attribution.
+4. **Search:** one field for platforms (item 14), games (item 16, when a result has something to open) and the user's lists (item 21).
+5. **Settings** (a sheet, not a tab): catalog status and refresh, downloaded-platform cache size, iCloud sync status, export/import backup, IGDB attribution.
 
 ## Work units (one branch + PR each)
 Everything lives in the one repo `christian-b-cox/GamesOfOurLives`; the area tag says where each PR works.
@@ -117,14 +124,14 @@ Tick each box in the PR that completes it. Start a fresh Claude session per PR.
 - [x] 11. *app* stable `id`s on `PlayRecord`, `ListEntry` and `PlatformState`, for a later dedupe (item 30)
 - [x] 12. *app* catalog download + importer
 - [x] 13. *app* bundled index + global search
-- [ ] 14. *app* TabView shell + Platforms tab (sections, favorites)
-- [ ] 15. *app* Continue card + `PlatformState` tracking
-- [ ] 16. *app* platform review: list mode
+- [x] 14. *app* TabView shell + Platforms tab (sections, favorites) + platform search
+- [ ] 15. *app* Continue card + `PlatformState` tracking + In Progress section
+- [ ] 16. *app* platform review: list mode + progress rings + games in the Search tab
 - [ ] 17. *app* Review card mode (statuses advance, list chips toggle; 1-up, 4-up and 8-up; any set of games)
 - [ ] 18. *app* Arcade search + prompts
 - [ ] 19. *app* manual/custom add, including "Other platform" with a typed name for consoles not in the catalog
 - [ ] 20. *app* Library + filters
-- [ ] 21. *app* Lists tab: Statuses + My Lists sections; create/edit/delete lists with icon and color
+- [ ] 21. *app* Lists tab: Statuses + My Lists sections; create/edit/delete lists with icon and color; lists in the Search tab
 - [ ] 22. *app* list detail: drag/move/delete + cap
 - [ ] 23. *app* add-games sheet (Library + All Games) + scope
 - [ ] 24. *app* Siri: "add a game to <status>" (App Intents)
@@ -134,6 +141,8 @@ Tick each box in the PR that completes it. Start a fresh Claude session per PR.
 - [ ] 28. *(optional, skippable)* Cloudflare Worker `GET /search`: holds the IGDB secret, caches the token in KV, trims results and caches them at the edge, rate-limited; App Attest later. Adds a "Search IGDB" button to the manual-add form when it's configured.
 - [ ] 29. *(optional, needs 28)* PC (Windows) through live search. PC is ~190k US release rows, too big for the catalog; it's searched via item 28's Worker, and its games added like custom ones.
 - [ ] 30. *app* **(required before any TestFlight or App Store release, or using a second device)** dedupe after sync (see Duplicates under Persistence), with a real two-device sync check
+- [ ] 31. *app* **(next after 14)** UI test target (XCTest, since Swift Testing has no UI tests) with one flow: star platforms, reorder them, relaunch, and check the order was kept. Runs in `app-ci.yml`
+- [ ] 32. *app* **(after 17 or 18, once the main screens settle)** snapshot tests of game rows, review cards and favorite cards, each in dark, light and an accessibility text size. Likely uses Point-Free's `swift-snapshot-testing`; record on one fixed simulator and iOS version, the same as CI's
 
 ## Verification
 - **Unit tests (Swift Testing):** fractional positions and renormalize, binary-insertion comparison counts, catalog JSON decoding, status string fallback, backup round-trip (export → wipe → import → equal), dedupe (item 30).
