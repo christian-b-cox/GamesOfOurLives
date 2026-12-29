@@ -15,18 +15,19 @@ for name in index search-index; do
   cached="$DERIVED_FILE_DIR/$name"
   if [ -z "$(find "$cached.json" -mmin -1440 2>/dev/null)" ]; then
     # --compressed matches what URLSession asks for, so the ETag is the one the app would get.
-    if curl --fail --silent --show-error --compressed --max-time 60 --retry 2 \
-      --etag-save "$cached.new.etag" --output "$cached.new.json" "$base_url/$name.json"; then
+    # curl's error goes in the warning, because xcodebuild -quiet (used in CI) hides other output.
+    if error=$(curl --fail --silent --show-error --compressed --max-time 60 --retry 2 \
+      --etag-save "$cached.new.etag" --output "$cached.new.json" "$base_url/$name.json" 2>&1); then
       # The JSON last: until it's replaced it still looks old, so a build stopped here tries again.
       mv "$cached.new.etag" "$cached.etag"
       mv "$cached.new.json" "$cached.json"
     elif [ -f "$cached.json" ]; then
-      echo "warning: Couldn't download $name.json, so the app gets an older copy."
+      echo "warning: Couldn't download $name.json ($error), so the app gets an older copy."
     elif [ "$CONFIGURATION" = Release ]; then
-      echo "error: Couldn't download $name.json, and there's no older copy to bundle."
+      echo "error: Couldn't download $name.json ($error), and there's no older copy to bundle."
       exit 1
     else
-      echo "warning: Couldn't download $name.json, so the app is built without it."
+      echo "warning: Couldn't download $name.json ($error), so the app is built without it."
       continue
     fi
   fi
