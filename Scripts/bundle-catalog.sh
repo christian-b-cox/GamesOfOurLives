@@ -15,9 +15,11 @@ for name in index search-index; do
   cached="$DERIVED_FILE_DIR/$name"
   if [ -z "$(find "$cached.json" -mmin -1440 2>/dev/null)" ]; then
     # --compressed matches what URLSession asks for, so the ETag is the one the app would get.
+    # Apple's curl, without the user's settings (-q), so it works the same on every Mac.
     # curl's error goes in the warning, because xcodebuild -quiet (used in CI) hides other output.
-    if error=$(curl --fail --silent --show-error --compressed --max-time 60 --retry 2 \
-      --etag-save "$cached.new.etag" --output "$cached.new.json" "$base_url/$name.json" 2>&1); then
+    if error=$(/usr/bin/curl -q --fail --silent --show-error --compressed --max-time 60 --retry 2 \
+      --etag-save "$cached.new.etag" --output "$cached.new.json" "$base_url/$name.json" 2>&1 \
+      || { code=$?; echo "curl exit code $code"; exit $code; }); then
       # The JSON last: until it's replaced it still looks old, so a build stopped here tries again.
       mv "$cached.new.etag" "$cached.etag"
       mv "$cached.new.json" "$cached.json"
