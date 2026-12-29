@@ -1,3 +1,4 @@
+import Foundation
 import SwiftData
 
 /// Opens the user store: everything the user made, synced with their CloudKit private database.
@@ -7,6 +8,16 @@ public nonisolated enum UserStore {
   public static func makeContainer(cloudKitContainerID: String) throws -> ModelContainer {
     let configuration = ModelConfiguration(
       "User", schema: schema, cloudKitDatabase: .private(cloudKitContainerID))
+    return try ModelContainer(
+      for: schema, migrationPlan: UserMigrationPlan.self, configurations: configuration)
+  }
+
+  /// Opens `User.store` in `directory`, creating the folder if needed, with no sync. For UI tests,
+  /// whose data has to survive a relaunch.
+  public static func makeLocalContainer(directory: URL) throws -> ModelContainer {
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let configuration = ModelConfiguration(
+      schema: schema, url: directory.appending(path: "User.store"), cloudKitDatabase: .none)
     return try ModelContainer(
       for: schema, migrationPlan: UserMigrationPlan.self, configurations: configuration)
   }

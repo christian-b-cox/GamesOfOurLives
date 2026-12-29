@@ -12,17 +12,27 @@ import SwiftUI
 
   init() {
     do {
-      userContainer = try UserStore.makeContainer(
-        cloudKitContainerID: "iCloud.io.github.christian-b-cox.GamesOfOurLives")
-      catalogContainer = try CatalogStore.makeContainer(directory: .cachesDirectory)
+      let testFolder = UITestRun.folder
+      let caches = testFolder ?? .cachesDirectory
+      if let testFolder {
+        userContainer = try UserStore.makeLocalContainer(directory: testFolder)
+      } else {
+        userContainer = try UserStore.makeContainer(
+          cloudKitContainerID: "iCloud.io.github.christian-b-cox.GamesOfOurLives")
+      }
+      catalogContainer = try CatalogStore.makeContainer(directory: caches)
       // One observer, shared by every screen that lists platforms.
       platforms = try PlatformsObserver(modelContainer: catalogContainer)
-      gameSearch = GameSearch(directory: .cachesDirectory, bundledFiles: Bundle.main.resourceURL)
+      gameSearch = GameSearch(directory: caches, bundledFiles: Bundle.main.resourceURL)
       catalogService = CatalogService(
         container: catalogContainer,
         search: gameSearch,
         bundledFiles: Bundle.main.resourceURL,
-        baseURL: URL(string: "https://christian-b-cox.github.io/GamesOfOurLives/v1/")!)
+        baseURL: URL(string: "https://christian-b-cox.github.io/GamesOfOurLives/v1/")!,
+        // A UI test is always offline, so it sees only the bundled catalog.
+        fetch: testFolder == nil
+          ? CatalogService.urlSessionFetch()
+          : { @Sendable _ in throw URLError(.notConnectedToInternet) })
     } catch {
       // Crashing leaves a user store that won't open untouched. Deleting it would lose the data.
       fatalError("Couldn't open the stores: \(error)")

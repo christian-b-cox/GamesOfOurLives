@@ -125,7 +125,7 @@ Tick each box in the PR that completes it. Start a fresh Claude session per PR.
 - [x] 12. *app* catalog download + importer
 - [x] 13. *app* bundled index + global search
 - [x] 14. *app* TabView shell + Platforms tab (sections, favorites) + platform search
-- [ ] 14a. *app* UI test target (XCTest, since Swift Testing has no UI tests) with one flow: star platforms, reorder them, relaunch, and check the order was kept. Runs in `app-ci.yml`
+- [x] 14a. *app* UI test target (XCTest, since Swift Testing has no UI tests) with one flow: star platforms, reorder them, relaunch, and check the order was kept. Runs in `app-ci.yml`
 - [ ] 15. *app* Continue card + `PlatformState` tracking + In Progress section
 - [ ] 16. *app* platform review: list mode + progress rings + games in the Search tab
 - [ ] 17. *app* Review card mode (statuses advance, list chips toggle; 1-up, 4-up and 8-up; any set of games)

@@ -13,6 +13,22 @@ struct UserStoreTests {
     context = ModelContext(container)
   }
 
+  // MARK: Local store
+
+  @Test func localStoreKeepsItsDataInItsFolder() throws {
+    let folder = URL.temporaryDirectory.appending(path: "UserStoreTests-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: folder) }
+    do {
+      let context = ModelContext(try UserStore.makeLocalContainer(directory: folder))
+      context.insert(PlatformState(slug: "nes"))
+      try context.save()
+    }
+    #expect(FileManager.default.fileExists(atPath: folder.appending(path: "User.store").path))
+
+    let reopened = ModelContext(try UserStore.makeLocalContainer(directory: folder))
+    #expect(try reopened.fetch(FetchDescriptor<PlatformState>()).map(\.slug) == ["nes"])
+  }
+
   // MARK: CloudKit rules
 
   @Test func schemaHasEveryModel() {

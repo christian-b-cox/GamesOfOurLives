@@ -36,8 +36,10 @@
       "name": "Products",
       "children": [
         { "path": "<PRODUCTS>/GamesOfOurLives.app", "id": "000000000000000000000120", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/GamesOfOurLivesUITests.xctest", "id": "AADF605830E213AC00BC9C5F", "type": "wrapper.cfbundle", "index": false },
       ],
     },
+    { "kind": "folder", "path": "GamesOfOurLivesUITests", "target-membership": [ "GamesOfOurLivesUITests" ] },
   ],
   "targets": [
     {
@@ -109,6 +111,30 @@
         "SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES",
         "SWIFT_VERSION": "6.0",
         "TARGETED_DEVICE_FAMILY": "1",
+      },
+    }, {
+      "name": "GamesOfOurLivesUITests",
+      "id": "AADF605730E213AC00BC9C5F",
+      "product": "Products/GamesOfOurLivesUITests.xctest",
+      "product-type": "bundle.ui-testing",
+      "dependencies": [
+        "GamesOfOurLives",
+      ],
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "build-settings": {
+        "CODE_SIGN_STYLE": "Automatic",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "PRODUCT_BUNDLE_IDENTIFIER": "io.github.christian-b-cox.GamesOfOurLivesUITests",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+        "SDKROOT": "auto",
+        "SUPPORTED_PLATFORMS": "iphoneos iphonesimulator",
+        "SWIFT_VERSION": "6.0",
+        "TARGETED_DEVICE_FAMILY": "1",
+        "TEST_TARGET_NAME": "GamesOfOurLives",
       },
     },
   ],

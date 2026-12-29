@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'GamesOfOurLives/**'
+      - 'GamesOfOurLivesUITests/**'
       - 'Packages/**'
       - 'GamesOfOurLives.xcodeproj/**'
       - 'GamesOfOurLives.xcworkspace/**'
@@ -15,6 +16,7 @@ on:
     branches: [main]
     paths:
       - 'GamesOfOurLives/**'
+      - 'GamesOfOurLivesUITests/**'
       - 'Packages/**'
       - 'GamesOfOurLives.xcodeproj/**'
       - 'GamesOfOurLives.xcworkspace/**'
@@ -50,7 +52,7 @@ jobs:
           xcrun simctl list runtimes
 
       - name: Check formatting
-        run: xcrun swift-format lint --strict --recursive GamesOfOurLives Packages
+        run: xcrun swift-format lint --strict --recursive GamesOfOurLives GamesOfOurLivesUITests Packages
 
       - name: Create iPhone 16 simulator
         run: >-
