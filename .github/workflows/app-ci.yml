@@ -67,6 +67,11 @@ jobs:
           -derivedDataPath DerivedData
           -quiet
 
+      # A Debug build only warns when it can't download these, and a Release build would fail.
+      - name: Check the bundled catalog
+        working-directory: DerivedData/Build/Products/Debug-iphonesimulator/GamesOfOurLives.app
+        run: ls index.json search-index.json
+
       - name: Test
         run: >-
           xcodebuild test-without-building
@@ -75,6 +80,7 @@ jobs:
           -destination "$DESTINATION"
           -derivedDataPath DerivedData
           -resultBundlePath TestResults.xcresult
+          -collect-test-diagnostics never
           -quiet
 
       - name: Upload test results
