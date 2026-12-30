@@ -125,7 +125,7 @@ Tick each box in the PR that completes it. Start a fresh Claude session per PR.
 - [x] 12. *app* catalog download + importer
 - [x] 13. *app* bundled index + global search
 - [x] 14. *app* TabView shell + Platforms tab (sections, favorites) + platform search
-- [x] 14a. *app* UI test target (XCTest, since Swift Testing has no UI tests) with one flow: star platforms, reorder them, relaunch, and check the order was kept. Runs in `app-ci.yml`
+- [x] 14a. *app* UI test of reordering favorites: tried and dropped. It nearly always passed locally, but on GitHub's overloaded Macs the drag snapped back or the app didn't launch in time. Check it by hand instead (see Verification)
 - [ ] 15. *app* Continue card + `PlatformState` tracking + In Progress section
 - [ ] 16. *app* platform review: list mode + progress rings + games in the Search tab
 - [ ] 17. *app* Review card mode (statuses advance, list chips toggle; 1-up, 4-up and 8-up; any set of games)
@@ -147,6 +147,7 @@ Tick each box in the PR that completes it. Start a fresh Claude session per PR.
 ## Verification
 - **Unit tests (Swift Testing):** fractional positions and renormalize, binary-insertion comparison counts, catalog JSON decoding, status string fallback, backup round-trip (export → wipe → import → equal), dedupe (item 30).
 - **Catalog:** run the builder locally, then sanity-check counts against known figures (e.g. NES: 895 games with `lastYear` 1995 (71 undated)) and spot-check that a recent PS5 release appears. Trigger the workflow manually with `platforms: all`, then let a scheduled run happen and confirm only the `daily` tier files changed.
+- **Favorites** (by hand before a release, on a device): star three platforms, drag the last to the top, relaunch, and check the order was kept. If a row snaps back when dropped, that's a bug to chase.
 - **App:** run in the simulator; review a platform, kill the app, relaunch and Continue; review a status (e.g. Backlog) and a list; build a list, reorder, apply the cap.
 - **Sync:** two simulators/devices on the same Apple ID → change on one, see it on the other; check the CloudKit Console schema before deploying to Production.
 - **Refresh:** point the app at Pages, bump a platform file, and confirm pull-to-refresh imports only that platform.

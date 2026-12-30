@@ -32,13 +32,6 @@
         "identifier" : "CatalogFilesTests",
         "name" : "CatalogFilesTests"
       }
-    },
-    {
-      "target" : {
-        "containerPath" : "container:GamesOfOurLives.xcodeproj",
-        "identifier" : "AADF605730E213AC00BC9C5F",
-        "name" : "GamesOfOurLivesUITests"
-      }
     }
   ],
   "version" : 1

@@ -4,7 +4,6 @@ on:
   pull_request:
     paths:
       - 'GamesOfOurLives/**'
-      - 'GamesOfOurLivesUITests/**'
       - 'Packages/**'
       - 'GamesOfOurLives.xcodeproj/**'
       - 'GamesOfOurLives.xcworkspace/**'
@@ -16,7 +15,6 @@ on:
     branches: [main]
     paths:
       - 'GamesOfOurLives/**'
-      - 'GamesOfOurLivesUITests/**'
       - 'Packages/**'
       - 'GamesOfOurLives.xcodeproj/**'
       - 'GamesOfOurLives.xcworkspace/**'
@@ -52,7 +50,7 @@ jobs:
           xcrun simctl list runtimes
 
       - name: Check formatting
-        run: xcrun swift-format lint --strict --recursive GamesOfOurLives GamesOfOurLivesUITests Packages
+        run: xcrun swift-format lint --strict --recursive GamesOfOurLives Packages
 
       - name: Create iPhone 16 simulator
         run: >-
@@ -69,7 +67,7 @@ jobs:
           -derivedDataPath DerivedData
           -quiet
 
-      # The UI test needs them. Without this, it would fail only after the simulator has started.
+      # A Debug build only warns when it can't download these, and a Release build would fail.
       - name: Check the bundled catalog
         working-directory: DerivedData/Build/Products/Debug-iphonesimulator/GamesOfOurLives.app
         run: ls index.json search-index.json
